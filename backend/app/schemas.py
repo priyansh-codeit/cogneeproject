@@ -10,6 +10,9 @@ class CandidateNode(BaseModel):
     match_score: int
     reasoning: str
     matched_nodes: List[str]
+    source_filename: Optional[str] = None
+    stored_file: Optional[str] = None
+    created_at: Optional[str] = None
 
 class UploadResponse(BaseModel):
     success: bool

@@ -5,3 +5,5 @@ pydantic
 python-multipart
 pymupdf
 requests
+cognee
+google-genai

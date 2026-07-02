@@ -1,4 +1,4 @@
-import cognee
+from app.cognee.client import get_cognee
 
 VALID_ACTIONS = {
     "viewed",
@@ -24,4 +24,4 @@ async def remember_interaction(
     Action: {action}
     """
 
-    await cognee.remember(interaction)
+    await get_cognee().remember(interaction)
