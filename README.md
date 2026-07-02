@@ -113,4 +113,4 @@ Open `http://localhost:5173` to view the RecruitAIr dashboard.
 
 ## 💬 Contributors
 
-Built by **Priyansh**, **Ayaan**, **Ranak**, and **Harshit** — focused on clean recruiter UX, memory-driven AI, and fast hiring workflows.
+Built by **Priyansh**, **Aayan**, **Ranak**, and **Harshit** — focused on clean recruiter UX, memory-driven AI, and fast hiring workflows.
