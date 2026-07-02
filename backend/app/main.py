@@ -13,6 +13,7 @@ from .utils import (
     build_candidate_summary,
     load_registered_candidates,
     now_iso,
+    parse_resume_with_ai,
     register_candidate,
     store_candidate_memory,
     UPLOAD_DIR,
@@ -64,20 +65,42 @@ async def upload_resume(file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail='Could not extract text from this PDF.')
 
     summary = build_candidate_summary(text)
+    ai_parsed = parse_resume_with_ai(text)
 
-    candidate_data = {
-        'id': file_id,
-        'name': os.path.splitext(source_filename)[0].replace('_', ' ').replace('-', ' ').strip() or 'Unknown Candidate',
-        'role': 'Parsed Resume',
-        'skills': ['Parsed', 'Resume'],
-        'summary': summary,
-        'match_score': 75,
-        'reasoning': 'Extracted resume text and stored candidate context.',
-        'matched_nodes': ['Resume_Text', 'Parsed_Skills'],
-        'source_filename': source_filename,
-        'stored_file': file_path,
-        'created_at': now_iso(),
-    }
+    if ai_parsed:
+        experience = ai_parsed.get('experience') or []
+        role = experience[0].get('title', 'Parsed Resume') if experience else 'Parsed Resume'
+
+        candidate_data = {
+            'id': file_id,
+            'name': ai_parsed.get('name') or 'Unknown Candidate',
+            'role': role,
+            'skills': ai_parsed.get('skills') or ['Parsed', 'Resume'],
+            'summary': ai_parsed.get('summary') or summary,
+            'match_score': 75,
+            'reasoning': 'Parsed with AI resume extraction.',
+            'matched_nodes': ['Resume_Text', 'AI_Parsed_Skills'],
+            'source_filename': source_filename,
+            'stored_file': file_path,
+            'created_at': now_iso(),
+            'email': ai_parsed.get('email'),
+            'education': ai_parsed.get('education'),
+            'years_of_experience': ai_parsed.get('years_of_experience'),
+        }
+    else:
+        candidate_data = {
+            'id': file_id,
+            'name': os.path.splitext(source_filename)[0].replace('_', ' ').replace('-', ' ').strip() or 'Unknown Candidate',
+            'role': 'Parsed Resume',
+            'skills': ['Parsed', 'Resume'],
+            'summary': summary,
+            'match_score': 75,
+            'reasoning': 'Extracted resume text and stored candidate context. AI parsing unavailable, used fallback.',
+            'matched_nodes': ['Resume_Text', 'Parsed_Skills'],
+            'source_filename': source_filename,
+            'stored_file': file_path,
+            'created_at': now_iso(),
+        }
 
     candidate = CandidateNode(**candidate_data)
     MOCK_CANDIDATES.append(candidate)

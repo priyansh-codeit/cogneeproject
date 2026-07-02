@@ -13,6 +13,9 @@ class CandidateNode(BaseModel):
     source_filename: Optional[str] = None
     stored_file: Optional[str] = None
     created_at: Optional[str] = None
+    email: Optional[str] = None
+    education: Optional[List[str]] = None
+    years_of_experience: Optional[float] = None
 
 class UploadResponse(BaseModel):
     success: bool

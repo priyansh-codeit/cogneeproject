@@ -1,9 +1,11 @@
 import os
 import json
+import re
 import fitz
 import requests
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Optional
 from dotenv import load_dotenv
 from app.cognee.remember import remember_resume
 
@@ -87,4 +89,32 @@ async def store_candidate_memory(candidate: dict, resume_text: str) -> bool:
     except Exception as e:
         print(f"Cognee error: {e}")
         return False
-   
+
+
+def parse_resume_with_ai(resume_text: str) -> Optional[dict]:
+    """
+    Uses the Gemini-based parser (app/llm) to extract structured candidate
+    fields from raw resume text. Returns None if AI parsing isn't available
+    or fails, so the caller can fall back to the basic behavior.
+    """
+    try:
+        from app.llm.client import ai
+        from app.llm.prompts import resume_prompt
+    except Exception as e:
+        print(f"AI parser unavailable: {e}")
+        return None
+
+    try:
+        raw_response = ai.generate(resume_prompt(resume_text))
+    except Exception as e:
+        print(f"AI parsing failed: {e}")
+        return None
+
+    # Gemini wraps JSON in ```json ... ``` fences — strip them before parsing.
+    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_response.strip())
+
+    try:
+        return json.loads(cleaned)
+    except json.JSONDecodeError as e:
+        print(f"AI response was not valid JSON: {e}")
+        return None
