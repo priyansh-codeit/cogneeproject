@@ -1,173 +1,330 @@
+```json
 {
-  "name": "Byungjin Park",
-  "email": "posquit0.bj@gmail.com",
-  "phone": "(+82) 10-9030-1843",
-  "linkedin": "https://linkedin.com/in/posquit0",
-  "github": "https://github.com/posquit0",
-  "location": "Mapo-gu, Seoul, Republic of Korea",
-
-  "summary": "Seasoned DevOps Engineer, Software Architect and SRE leader with over 15 years of experience specializing in cloud infrastructure, DevOps, Site Reliability Engineering, Kubernetes, Terraform, AWS, security engineering, and scalable cloud-native architectures. Experienced in leading infrastructure teams, consulting for startups, and contributing to open-source communities.",
-
-  "skills": [
-    "AWS",
-    "Terraform",
-    "Kubernetes",
-    "Docker",
-    "GitOps",
-    "Kustomize",
-    "ArgoCD",
-    "Istio",
-    "Cilium",
-    "Consul",
-    "AWS VPC Lattice",
-    "DevOps",
-    "Site Reliability Engineering",
-    "Infrastructure as Code",
-    "Security Engineering",
-    "CircleCI",
-    "Node.js",
-    "Koa",
-    "AWS Lambda",
-    "Kafka",
-    "Elastic Stack",
-    "Elasticsearch",
-    "Kibana",
-    "Grafana",
-    "InfluxDB",
-    "Telegraf",
-    "OpenLDAP",
-    "OpenVPN",
-    "Linux",
-    "GitHub",
-    "Slack",
-    "Google Workspace",
-    "Okta",
-    "Cloud Architecture",
-    "Microservices",
-    "CI/CD",
-    "REST API",
-    "CloudWatch",
-    "Ansible",
-    "Packer",
-    "Rancher",
-    "AWS EKS",
-    "AWS Route53",
-    "AWS Direct Connect",
-    "IPSec VPN",
-    "Python"
-  ],
-
-  "education": [
-    {
-      "institution": "POSTECH (Pohang University of Science and Technology)",
-      "degree": "B.S.",
-      "field": "Computer Science and Engineering",
-      "start_date": "2010",
-      "end_date": "2017"
-    }
-  ],
-
-  "experience": [
-    {
-      "company": "Dunamu Inc.",
-      "role": "DevOps Engineer",
-      "location": "Seoul, South Korea",
-      "start_date": "Sep 2023",
-      "end_date": "Mar 2024"
-    },
-    {
-      "company": "Danggeun Pay Inc. (KarrotPay)",
-      "role": "Founding Member, Site Reliability Engineer & Infrastructure Team Lead",
-      "location": "Seoul, South Korea",
-      "start_date": "Mar 2021",
-      "end_date": "Jun 2023"
-    },
-    {
-      "company": "Danggeun Market Inc.",
-      "role": "Site Reliability Engineer",
-      "location": "Seoul, South Korea",
-      "start_date": "Feb 2021",
-      "end_date": "Mar 2021"
-    },
-    {
-      "company": "Kasa",
-      "role": "Founding Member & Director of Infrastructure Division",
-      "location": "Seoul, South Korea",
-      "start_date": "Jun 2018",
-      "end_date": "Jan 2021"
-    },
-    {
-      "company": "Omnious Co., Ltd.",
-      "role": "Software Architect",
-      "location": "Seoul, South Korea",
-      "start_date": "Jun 2017",
-      "end_date": "May 2018"
-    },
-    {
-      "company": "PLAT Corp.",
-      "role": "Co-founder & Software Engineer",
-      "location": "Seoul, South Korea",
-      "start_date": "Jan 2016",
-      "end_date": "Jun 2017"
-    },
-    {
-      "company": "R.O.K Cyber Command",
-      "role": "Software Engineer & Security Researcher",
-      "location": "Seoul, South Korea",
-      "start_date": "Aug 2014",
-      "end_date": "Apr 2016"
-    },
-    {
-      "company": "ShitOne Corp.",
-      "role": "Software Engineer",
-      "location": "Seoul, South Korea",
-      "start_date": "Dec 2011",
-      "end_date": "Feb 2012"
-    }
-  ],
-
-  "projects": [
-    "AWS multi-account infrastructure automation",
-    "Enterprise service mesh evaluation and implementation",
-    "Terraform module ecosystem",
-    "GitOps infrastructure deployment",
-    "AWS Route53 DNS Firewall architecture",
-    "Kubernetes migration from DC/OS",
-    "Observability platform using ELK Stack",
-    "Monitoring platform using Grafana and InfluxDB",
-    "Machine Learning Fashion Tagging API SaaS",
-    "Containerized CI/CD platform",
-    "CARPLAT rental booking platform"
-  ],
-
-  "certifications": [
-    "AWS Certified Advanced Networking – Specialty",
-    "AWS Certified Security – Specialty",
-    "AWS Certified Solutions Architect – Professional",
-    "AWS Certified SysOps Administrator – Associate",
-    "Certified Kubernetes Application Developer (CKAD)",
-    "HashiCorp Certified: Terraform Authoring and Operations Professional",
-    "HashiCorp Certified: Terraform Associate (003)",
-    "HashiCorp Certified: Consul Associate (003)",
-    "HashiCorp Certified: Vault Associate (003)"
-  ],
-
-  "achievements": [
-    "2nd Place - AWS ASEAN AI/ML GameDay 2021",
-    "2nd Place - AWS Korea GameDay 2021",
-    "DEFCON CTF World Finalist (2011, 2013, 2014, 2017, 2018, 2020)",
-    "Silver Prize - KISA HDCON 2017",
-    "Silver Prize - KISA HDCON 2013",
-    "3rd Place - WITHCON Hacking Competition 2015",
-    "AWS Community Builder",
-    "HashiCorp Ambassador",
-    "Organizer - HashiCorp Korea User Group"
-  ],
-
-  "languages": [
-    "English",
-    "Korean"
-  ],
-
-  "years_of_experience": 15
+    "name": "Byungjin Park",
+    "email": "posquit0.bj@gmail.com",
+    "phone": "(+82) 10-9030-1843",
+    "linkedin": "https://www.linkedin.com/in/posquit0",
+    "github": "https://github.com/posquit0",
+    "location": "Mapo-gu, Seoul, Republic of Korea",
+    "summary": "Seasoned SRE/DevOps leader currently on a career sabbatical cherishing family moments, seeking high-impact opportunities in fast-growing start-up companies. With 15+ years of hands-on software engineering expertise — specializing in service architecture, DevOps & SRE practices, infrastructure operations, and security engineering — proven in scaling infrastructure teams as lead engineer and founding member at two fintech companies. Delivered technical advisory and consulting for DeFi, AI, and B2B SaaS startups, optimizing cloud-native architectures (AWS multi-account, Kubernetes, Terraform) for reliability and scalability.\nPassionate to contribute to open-source projects and tech communities through knowledge sharing knowledge and experience. Big fan of terminal-centric workflows on macOS with zsh, Tmux, NeoVim, and chezmoi; relentlessly optimizes personal setups and experiments with Claude Code-powered AI workflows to tackle complex challenges faster.",
+    "skills": [
+        "SRE",
+        "DevOps",
+        "Software Architecture",
+        "Service Architecture",
+        "Infrastructure Operations",
+        "Security Engineering",
+        "Cloud-native Architectures",
+        "AWS (Multi-account, VPC, EC2, EKS, Lambda, ECR, Route 53, S3, CloudFront, RDS, ElastiCache, IAM, FMS, Direct Connect, VPC Lattice, CloudWatch)",
+        "Kubernetes",
+        "Terraform",
+        "Istio",
+        "Cilium",
+        "Kuma",
+        "Consul",
+        "GitOps",
+        "Kustomize",
+        "ArgoCD",
+        "AWS Cost Optimization (RI, SP, Graviton instances)",
+        "DNS Firewall",
+        "Okta",
+        "SSO",
+        "GitHub",
+        "Slack",
+        "Google Workspace",
+        "Hub and Spoke Architecture",
+        "DC/OS",
+        "IPsec VPN",
+        "OpenVPN",
+        "LDAP Integration",
+        "Kafka",
+        "Elastic Stack (Filebeat, Heartbeat, APM Server, Logstash, Elasticsearch, Kibana)",
+        "Telegraf",
+        "InfluxDB",
+        "Grafana",
+        "Kong API Gateway",
+        "Atlantis",
+        "OpenLDAP",
+        "Worker Microservices",
+        "DLQ (Dead Letter Queue)",
+        "Elastic APM",
+        "MSA (Microservices Architecture)",
+        "IaC (Infrastructure as Code)",
+        "Ansible",
+        "Packer",
+        "CI/CD",
+        "CircleCI",
+        "Docker",
+        "Rancher",
+        "Node.js",
+        "Koa",
+        "RESTful API",
+        "ECS",
+        "High-availability",
+        "Fault Tolerance",
+        "Auto-scaling",
+        "Payment Gateways",
+        "Android Development",
+        "Client Device Fingerprinting",
+        "Proxy",
+        "VPN",
+        "NAT",
+        "zsh",
+        "Tmux",
+        "NeoVim",
+        "chezmoi",
+        "Claude Code-powered AI workflows",
+        "DeFi",
+        "AI",
+        "B2B SaaS"
+    ],
+    "education": [
+        {
+            "degree": "B.S. in Computer Science and Engineering",
+            "university": "POSTECH (Pohang University of Science and Technology)",
+            "location": "Pohang, S.Korea",
+            "start_date": "Mar. 2010",
+            "end_date": "Aug. 2017",
+            "description": "Got a Chun Shin-Il Scholarship which is given to promising students in CSE Dept."
+        }
+    ],
+    "experience": [
+        {
+            "title": "DevOps Engineer",
+            "company": "Dunamu Inc.",
+            "location": "Seoul, S.Korea",
+            "start_date": "Sep. 2023",
+            "end_date": "Mar. 2024",
+            "description": [
+                "Led service mesh technology research and implementation across enterprise cross-cluster environments, evaluating Istio, Cilium, Kuma, Consul, and AWS VPC Lattice for enhanced security and scalability.",
+                "Designed Terraform modules to efficiently manage and scale infrastructure across dozens of AWS accounts, enabling standardized, repeatable deployments."
+            ]
+        },
+        {
+            "title": "Founding Member & Site Reliability Engineer & Infrastructure Team Lead",
+            "company": "Danggeun Pay Inc. (KarrotPay)",
+            "location": "Seoul, S.Korea",
+            "start_date": "Mar. 2021",
+            "end_date": "Jun. 2023",
+            "description": [
+                "Designed and provisioned the entire infrastructure on the AWS cloud to meet security compliance and acquire a business license for financial services in Korea.",
+                "Continuously improved the infrastructure architecture since launching the service. (currently 3.6 million users)",
+                "Established a standardized base for declarative management of infrastructures and service deployments, enabling operational efficiency and consistency. Over 90% of AWS resources were all managed through standardized terraform modules. All add-ons and service workloads on the Kubernetes cluster were managed on a GitOps basis with Kustomize and ArgoCD.",
+                "Saved over 30% of the overall AWS costs by establishing a quarterly purchasing strategiy for RI (Reserved Instance) and SP (Savings Plan) and by introducing Graviton instances.",
+                "Established a core architecture for regulating of outbound DNS traffic in multi-account and multi-VPC environments utilizing AWS Route53 DNS Firewall and FMS. This significantly increased the level of security confidence in the financial sector’s segregated environment.",
+                "Introduced Okta employee identity solution in the company, establishing security policies and configuring SSO integration with over 20 enterprise systems including AWS, GitHub, Slack, Google Workspace. Set up a Hub and Spoke architecture, enabling a collaborative account structure with the parent company, Daangn Market."
+            ]
+        },
+        {
+            "title": "Site Reliability Engineer",
+            "company": "Danggeun Market Inc.",
+            "location": "Seoul, S.Korea",
+            "start_date": "Feb. 2021",
+            "end_date": "Mar. 2021",
+            "description": []
+        },
+        {
+            "title": "Founding Member & Director of Infrastructure Division",
+            "company": "Kasa",
+            "location": "Seoul, S.Korea",
+            "start_date": "Jun. 2018",
+            "end_date": "Jan. 2021",
+            "description": [
+                "Designed on-boarding process to guide new engineers, help them to focus on the right tasks, and set expectations to help them be successful at Infrastructure team.",
+                "Migrated the orchestration system from DC/OS to Kubernetes which is based on AWS EKS. Managed 3 Kubernetes clusters and 300+ pods. Managed all Kubernetes manifests declaratively with Kustomize and ArgoCD.",
+                "Designed and managed complex network configurations on AWS with 4 VPC and 100+ subnets. Separated the development network and operation network according to financial regulations. Established dedicated network connections from AWS VPC to partners’ on-premise network based on AWS Direct Connect with secure connection using IPsec VPN. Provisioned OpenVPN servers with LDAP integration.",
+                "Provisioned a observability system with Kafka, Elastic Stack(Filebeat, Heartbeat, APM Server, Logstash, Elasticsearch, Kibana). Collected log, uptime, tracing data from hosts, containers, pods and more. The ES cluster which has 9 nodes processed more than 1 billion documents per month. Wrote Terraform module to easily provision ES cluster on AWS EC2 instances.",
+                "Provisioned a monitoring system with Kafka, Telegraf, InfluxDB, Grafana. Collected metrics from hosts, containers, pods and more. Wrote Terraform module to easily provision InfluxDB with HA on AWS EC2 instances.",
+                "Introduced Kong API Gateway to easily connect all API microservices with a declarative management method based on Terraform and Atlantis to collaborate and audit change history.",
+                "Provisioned the Directory Service for employee identity management based on OpenLDAP which guarantees HA with multi-master replication.",
+                "Implemented Worker microservices consuming Kafka event topics for email, SMS, Kakaotalk and Slack notification. Developed in-house framework to easily build Kafka consumer microservice with common features including retry on failure, DLQ(Dead Queue), event routing and more.",
+                "Introduced Elastic APM to help distributed tracing, trouble-shooting and performance testing in MSA."
+            ]
+        },
+        {
+            "title": "Software Architect",
+            "company": "Omnious. Co., Ltd.",
+            "location": "Seoul, S.Korea",
+            "start_date": "Jun. 2017",
+            "end_date": "May. 2018",
+            "description": [
+                "Provisioned an easily manageable hybrid infrastructure (Amazon AWS + On-premise) utilizing IaC (Infrastructure as Code) tools like Ansible, Packer and Terraform.",
+                "Built fully automated CI/CD pipelines on CircleCI for containerized applications using Docker, AWS ECR and Rancher.",
+                "Designed an overall service architecture and pipelines of the Machine Learning based Fashion Tagging API SaaS product with the micro-services architecture.",
+                "Implemented several API microservices in Node.js Koa and in the serverless AWS Lambda functions.",
+                "Deployed a centralized logging environment (ELK, Filebeat, CloudWatch, S3) which gather log data from docker containers and AWS resources.",
+                "Deployed a centralized monitoring environment (Grafana, InfluxDB, CollectD) which gather system metrics as well as docker run-time metrics."
+            ]
+        },
+        {
+            "title": "Co-founder & Software Engineer",
+            "company": "PLAT Corp.",
+            "location": "Seoul, S.Korea",
+            "start_date": "Jan. 2016",
+            "end_date": "Jun. 2017",
+            "description": [
+                "Implemented RESTful API server for car rental booking application (CARPLAT in Google Play).",
+                "Built and deployed overall service infrastructure utilizing Docker container, CircleCI, and several AWS stack (Including EC2, ECS, Route 53, S3, CloudFront, RDS, ElastiCache, IAM), focusing on high-availability, fault tolerance, and auto-scaling.",
+                "Developed an easy-to-use Payment module which connects to major PG (Payment Gateway) companies in Korea."
+            ]
+        },
+        {
+            "title": "Software Engineer & Security Researcher (Compulsory Military Service)",
+            "company": "R.O.K Cyber Command, MND",
+            "location": "Seoul, S.Korea",
+            "start_date": "Aug. 2014",
+            "end_date": "Apr. 2016",
+            "description": [
+                "Lead engineer on agent-less backtracking system that can discover client device’s fingerprint (including public and private IP) independently of the Proxy, VPN and NAT."
+            ]
+        },
+        {
+            "title": "Software Engineer",
+            "company": "ShitOne Corp.",
+            "location": "Seoul, S.Korea",
+            "start_date": "Dec. 2011",
+            "end_date": "Feb. 2012",
+            "description": [
+                "Developed a proxy drive smartphone application which connects proxy driver and customer.",
+                "Implemented overall Android application logic and wrote API server for community service, along with lead engineer who designed bidding protocol on raw socket and implemented API server for bidding."
+            ]
+        }
+    ],
+    "projects": [],
+    "certifications": [
+        {
+            "name": "AWS Certified Advanced Networking – Specialty",
+            "issuer": "Amazon Web Services (AWS)",
+            "year": "2023"
+        },
+        {
+            "name": "AWS Certified Security – Specialty",
+            "issuer": "Amazon Web Services (AWS)",
+            "year": "2022"
+        },
+        {
+            "name": "AWS Certified Solutions Architect – Professional",
+            "issuer": "Amazon Web Services (AWS)",
+            "year": "2022"
+        },
+        {
+            "name": "AWS Certified SysOps Administrator – Associate",
+            "issuer": "Amazon Web Services (AWS)",
+            "year": "2021"
+        },
+        {
+            "name": "Certified Kubernetes Application Developer (CKAD)",
+            "issuer": "The Linux Foundation",
+            "year": "2020"
+        },
+        {
+            "name": "HashiCorp Certified: Terraform Authoring and Operations Professional",
+            "issuer": "HashiCorp",
+            "year": "2024"
+        },
+        {
+            "name": "HashiCorp Certified: Terraform Associate (003)",
+            "issuer": "HashiCorp",
+            "year": "2023"
+        },
+        {
+            "name": "HashiCorp Certified: Consul Associate (003)",
+            "issuer": "HashiCorp",
+            "year": "2024"
+        },
+        {
+            "name": "HashiCorp Certified: Vault Associate (003)",
+            "issuer": "HashiCorp",
+            "year": "2025"
+        }
+    ],
+    "achievements": [
+        {
+            "name": "2nd Place, AWS ASEAN AI/ML GameDay",
+            "year": "2021",
+            "location": "Online",
+            "type": "International Award"
+        },
+        {
+            "name": "Finalist, DEFCON 28th CTF Hacking Competition World Final",
+            "year": "2020",
+            "location": "Las Vegas, U.S.A",
+            "type": "International Award"
+        },
+        {
+            "name": "Finalist, DEFCON 26th CTF Hacking Competition World Final",
+            "year": "2018",
+            "location": "Las Vegas, U.S.A",
+            "type": "International Award"
+        },
+        {
+            "name": "Finalist, DEFCON 25th CTF Hacking Competition World Final",
+            "year": "2017",
+            "location": "Las Vegas, U.S.A",
+            "type": "International Award"
+        },
+        {
+            "name": "Finalist, DEFCON 22nd CTF Hacking Competition World Final",
+            "year": "2014",
+            "location": "Las Vegas, U.S.A",
+            "type": "International Award"
+        },
+        {
+            "name": "Finalist, DEFCON 21st CTF Hacking Competition World Final",
+            "year": "2013",
+            "location": "Las Vegas, U.S.A",
+            "type": "International Award"
+        },
+        {
+            "name": "Finalist, DEFCON 19th CTF Hacking Competition World Final",
+            "year": "2011",
+            "location": "Las Vegas, U.S.A",
+            "type": "International Award"
+        },
+        {
+            "name": "2nd Place, AWS Korea GameDay",
+            "year": "2021",
+            "location": "Seoul, S.Korea",
+            "type": "Domestic Award"
+        },
+        {
+            "name": "3rd Place, WITHCON Hacking Competition Final",
+            "year": "2015",
+            "location": "Seoul, S.Korea",
+            "type": "Domestic Award"
+        },
+        {
+            "name": "Silver Prize, KISA HDCON Hacking Competition Final",
+            "year": "2017",
+            "location": "Seoul, S.Korea",
+            "type": "Domestic Award"
+        },
+        {
+            "name": "Silver Prize, KISA HDCON Hacking Competition Final",
+            "year": "2013",
+            "location": "Seoul, S.Korea",
+            "type": "Domestic Award"
+        },
+        {
+            "name": "AWS Community Builder (Container)",
+            "year": "2022 - Present",
+            "organization": "Amazon Web Services (AWS)",
+            "type": "Community"
+        },
+        {
+            "name": "HashiCorp Ambassador",
+            "year": "2022 - Present",
+            "organization": "HashiCorp",
+            "type": "Community"
+        },
+        {
+            "name": "Organizer of HashiCorp Korea User Group",
+            "year": "2018 - Present",
+            "organization": "HashiCorp",
+            "type": "Community"
+        }
+    ],
+    "languages": [],
+    "years_of_experience": 10
 }
+```
