@@ -1,51 +1,55 @@
 # RecruitAIr
 
-**RecruitAIr** is an AI-powered recruiter assistant built for the **Cognee Hackathon**.
-
-Live website: https://priyansh-codeit.github.io/recruitAIr
-
-Unlike traditional Applicant Tracking Systems (ATS), RecruitAIr doesn't just filter resumes using keywords—it builds persistent memory of candidates and recruiter preferences using **Cognee**. Over time, it learns how recruiters make hiring decisions and provides increasingly personalized candidate recommendations.
+> AI-powered recruiter workspace for memory-first hiring.
 
 ---
 
-## 🚀 Features
+## RecruitAI – Memory-First Hiring OS
 
-- 📄 Upload and parse resumes (PDF)
-- 🧠 Store structured candidate information using Cognee
-- 🔍 Natural language candidate search
-- 🤖 AI-powered resume understanding using Mistral
-- 📊 Intelligent candidate ranking
-- 💡 Explain why candidates were recommended
-- 📈 Learn recruiter preferences over time
+**RecruitAIr** is a premium recruiter assistant built to turn resumes, interview notes, and hiring history into a searchable memory layer.
+
+- **Candidate intelligence** that learns from every resume, note, and interview update.
+- **AI memory evidence** surfaced as recruiter decision support.
+- **Modern SaaS dashboard** with recruiter workflows, candidate scoring, and persistent candidate history.
 
 ---
 
-## 🏗️ Tech Stack
+## ✨ What it does
 
-### Frontend
-- React
-- Vite
-
-### Backend
-- FastAPI
-- Python
-
-### AI
-- Gemini via inference api keys
-
-### Memory
-- Cognee
-
-### Resume Processing
-- PyMuPDF
+- Upload resumes and CVs for automated parsing
+- Capture candidate context as persistent memory
+- Surface candidate rankings with transparent reasoning
+- Track hiring feedback and candidate status changes
+- Search candidates using recruiter-friendly language
 
 ---
 
-## 📂 Project Structure
+## 🧠 Core experience
 
-```
-RecruitAIr/
-│
+- **Memory-first candidate workspace**
+- **Persistent interview timeline**
+- **AI recruiter assistant chat**
+- **Candidate recommendation traceability**
+- **Dashboard-first recruiter workflow**
+
+---
+
+## 🛠️ Tech Stack
+
+| Layer | Tools |
+| --- | --- |
+| Frontend | React, Vite, Tailwind-style CSS |
+| Backend | FastAPI, Python |
+| AI | Gemini / Inference API |
+| Memory | Cognee |
+| Resume Processing | PyMuPDF |
+
+---
+
+## 📁 Project structure
+
+```txt
+recruitAIr/
 ├── backend/
 │   ├── app/
 │   │   ├── __init__.py
@@ -53,8 +57,6 @@ RecruitAIr/
 │   │   ├── schemas.py
 │   │   └── utils.py
 │   ├── requirements.txt
-│   └── .env.example
-│
 ├── frontend/
 │   ├── index.html
 │   ├── package.json
@@ -63,76 +65,33 @@ RecruitAIr/
 │   │   ├── main.jsx
 │   │   ├── App.jsx
 │   │   └── style.css
-│
-├── docs/
-│   └── vision.md
-├── .gitignore
-└── README.md
+├── README.md
 ```
 
 ---
 
-## ⚙️ Setup
+## 🚀 Quick start
 
-### 1. Create a backend virtual environment
-
-Windows
-
-```bash
-python -m venv .venv
-.venv\Scripts\activate
-```
-
-Linux / macOS
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
----
-
-### 2. Install backend dependencies
-
-```bash
-pip install -r backend/requirements.txt
-```
-
----
-
-### 3. Configure backend environment
-
-Create `backend/.env` from `backend/.env.example`.
-
-Example:
-
-```env
-HF_TOKEN=your_huggingface_token
-HF_MODEL=mistralai/Mistral-7B-Instruct-v0.3
-LLM_PROVIDER=huggingface
-COGNEE_API_KEY=your_cognee_api_key
-COGNEE_ENDPOINT=https://api.cognee.ai
-TEMPERATURE=0.2
-HOST=127.0.0.1
-PORT=8000
-```
-
----
-
-### 4. Start the backend
+### 1. Backend setup
 
 ```bash
 cd backend
-uvicorn app.main:app --reload
+python -m venv .venv
+.venv\Scripts\activate   # Windows
+pip install -r requirements.txt
 ```
 
-The backend will be available at `http://127.0.0.1:8000`.
+### 2. Configure backend
 
----
+Copy `backend/.env.example` to `backend/.env` and fill in your keys.
 
-### 5. Start the frontend
+### 3. Start the backend
 
-Open a separate terminal and run:
+```bash
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+### 4. Start the frontend
 
 ```bash
 cd frontend
@@ -140,45 +99,18 @@ npm install
 npm run dev
 ```
 
----
-
-## 🎯 How to proceed
-
-1. Implement the backend upload endpoint and candidate search logic.
-2. Connect the frontend upload form to the backend.
-3. Replace stub candidate parsing with real PyMuPDF extraction logic.
-4. Add Cognee memory integration in the backend to store recruiter preferences.
-5. Expand frontend UI with real search, filtering, and Graph Explorer components.
+Open `http://localhost:5173` to view the RecruitAIr dashboard.
 
 ---
 
-## 👥 Team
+## 📌 Notes
 
-- **Ranak** — AI Integration & Prompt Engineering
-- **Aayan** — Backend Development
-- **Harshit** — Cognee Integration & Memory
-- **Priyansh** — Frontend Development
+- This repo is frontend-first and designed for recruiter workflows.
+- Resume upload and memory graph features are exposed through the dashboard UI.
+- Keep backend changes separate from frontend work.
 
 ---
 
-## 🌐 Live Demo
+## 💬 Contributors
 
-Deploy the frontend on Vercel, Netlify, or any static host and point it to the backend API URL.
-
-Example live link placeholder:
-- https://recruitair.vercel.app
-
-## 📤 Push to GitHub
-
-```bash
-git init
-git add .
-git commit -m "Initial commit"
-git branch -M main
-git remote add origin https://github.com/priyansh-codeit/recruitAIr.git
-git push -u origin main
-```
-
-## 📌 Current Status
-
-🚧 Under active development for the Cognee Hackathon.
+Built by **Priyansh**, **Ayaan**, **Ranak**, and **Harshit** — focused on clean recruiter UX, memory-driven AI, and fast hiring workflows.
