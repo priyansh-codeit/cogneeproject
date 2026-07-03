@@ -238,7 +238,7 @@ async def feedback(request: FeedbackRequest):
 
     return {
         "success": True,
-        "message": f"Recorded '{action}' for candidate {candidate_id}",
+        "message": f"Recorded '{request.action}' for candidate {request.candidate_id}",
     }
 @app.post("/improve")
 async def improve():

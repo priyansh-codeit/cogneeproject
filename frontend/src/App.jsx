@@ -939,7 +939,7 @@ const App = () => {
                               {possessingCandidates.map(c => (
                                 <div key={c.id} className="flex items-center justify-between rounded-lg bg-white/[0.03] p-2 text-xs">
                                   <span className={isDarkMode ? 'text-gray-300' : 'text-slate-700'}>{c.name}</span>
-                                  <span className="text-orange-500 font-medium">{c.match_score}% match</span>
+                                  <span className="text-orange-500 font-medium">{c.match_score != null ? `${c.match_score}% match` : 'Not scored yet'}</span>
                                 </div>
                               ))}
                               {possessingCandidates.length === 0 && (
