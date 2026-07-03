@@ -111,6 +111,22 @@ Open `http://localhost:5173` to view the RecruitAIr dashboard.
 
 ---
 
+## 🌐 Deployment
+
+GitHub Pages only hosts the **static frontend** bundle. The FastAPI backend must be deployed separately on a platform like [Render](https://render.com), [Railway](https://railway.app), or [Fly.io](https://fly.io).
+
+Once the backend is live:
+
+1. Copy its public URL (no trailing slash, e.g. `https://recruitair-api.onrender.com`).
+2. Go to your GitHub repo → **Settings → Secrets and variables → Actions**.
+3. Add a secret named **`BACKEND_URL`** with that URL as the value.
+
+The `deploy.yml` workflow injects this secret as `VITE_BACKEND_URL` at build time so the deployed frontend points at your real backend instead of `localhost`.
+
+> **Local dev:** copy `frontend/.env.example` to `frontend/.env` and set `VITE_BACKEND_URL=http://127.0.0.1:8000`.
+
+---
+
 ## 💬 Contributors
 
 Built by **Priyansh**, **Aayan**, **Ranak**, and **Harshit** — focused on clean recruiter UX, memory-driven AI, and fast hiring workflows.

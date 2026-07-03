@@ -1,0 +1,25 @@
+[
+  {
+    "id": "074f16bf-ef25-4e67-bd87-b9dc2929b179",
+    "name": "test resume",
+    "role": "Parsed Resume",
+    "skills": [
+      "Parsed",
+      "Resume"
+    ],
+    "summary": "Test Candidate Name: Test Candidate Email: test@example.com Skills: Python, FastAPI, Docker, Git Experience: 2 years Projects: Resume Parser, RecruitAIr Backend Education: B.Tech Computer Science ",
+    "match_score": 75,
+    "reasoning": "Extracted resume text and stored candidate context. AI parsing unavailable, used fallback. Cognee storage failed or is not configured.",
+    "matched_nodes": [
+      "Resume_Text",
+      "Parsed_Skills"
+    ],
+    "source_filename": "test_resume.pdf",
+    "stored_file": "C:\\Users\\aayan\\.gemini\\antigravity\\scratch\\recruitAIr\\uploads\\074f16bf-ef25-4e67-bd87-b9dc2929b179.pdf",
+    "created_at": "2026-07-03T19:32:15.642902+00:00",
+    "email": null,
+    "education": null,
+    "years_of_experience": null,
+    "status": null
+  }
+]

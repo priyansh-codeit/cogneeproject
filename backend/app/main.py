@@ -1,5 +1,7 @@
 import os
 import uuid
+import json
+import asyncio
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
@@ -7,7 +9,7 @@ from app.cognee.interaction import remember_interaction
 from app.cognee.recall import search_candidates as cognee_search_candidates
 from app.cognee.improve import improve_memory
 from app.cognee.forget import delete_all_candidates
-from .schemas import UploadResponse, SearchRequest, SearchResponse, CandidateNode
+from .schemas import UploadResponse, SearchRequest, SearchResponse, CandidateNode, ChatRequest, ChatResponse, FeedbackRequest
 from .utils import (
     extract_text_from_pdf,
     build_candidate_summary,
@@ -18,6 +20,17 @@ from .utils import (
     store_candidate_memory,
     UPLOAD_DIR,
 )
+
+# Scoring is optional — if GEMINI_API_KEY is missing the import succeeds
+# (lazy-init client) and individual calls gracefully return match_score=None.
+try:
+    from app.llm.scoring import score_candidate_against_query as _score_fn
+    _scoring_available = True
+except Exception as _score_import_err:
+    print(f"Scoring unavailable: {_score_import_err}")
+    _scoring_available = False
+    async def _score_fn(query, name, summary, skills):
+        return {"match_score": None, "reasoning": "Scoring module unavailable.", "matched_nodes": []}
 
 load_dotenv()
 
@@ -71,21 +84,28 @@ async def upload_resume(file: UploadFile = File(...)):
         experience = ai_parsed.get('experience') or []
         role = experience[0].get('title', 'Parsed Resume') if experience else 'Parsed Resume'
 
+        # Compute dynamic match score based on parsed resume quality
+        yoe = ai_parsed.get('years_of_experience') or 0.0
+        try:
+            yoe = float(yoe)
+        except (ValueError, TypeError):
+            yoe = 0.0
+
         candidate_data = {
             'id': file_id,
             'name': ai_parsed.get('name') or 'Unknown Candidate',
             'role': role,
             'skills': ai_parsed.get('skills') or ['Parsed', 'Resume'],
             'summary': ai_parsed.get('summary') or summary,
-            'match_score': 75,
-            'reasoning': 'Parsed with AI resume extraction.',
+            'match_score': None,
+            'reasoning': 'Resume ingested. Not yet scored against a search query.',
             'matched_nodes': ['Resume_Text', 'AI_Parsed_Skills'],
             'source_filename': source_filename,
             'stored_file': file_path,
             'created_at': now_iso(),
             'email': ai_parsed.get('email'),
             'education': ai_parsed.get('education'),
-            'years_of_experience': ai_parsed.get('years_of_experience'),
+            'years_of_experience': yoe,
         }
     else:
         candidate_data = {
@@ -94,8 +114,8 @@ async def upload_resume(file: UploadFile = File(...)):
             'role': 'Parsed Resume',
             'skills': ['Parsed', 'Resume'],
             'summary': summary,
-            'match_score': 75,
-            'reasoning': 'Extracted resume text and stored candidate context. AI parsing unavailable, used fallback.',
+            'match_score': None,
+            'reasoning': 'Resume ingested. Not yet scored against a search query.',
             'matched_nodes': ['Resume_Text', 'Parsed_Skills'],
             'source_filename': source_filename,
             'stored_file': file_path,
@@ -115,48 +135,80 @@ async def upload_resume(file: UploadFile = File(...)):
 
 @app.post('/search', response_model=SearchResponse)
 async def search_candidates(request: SearchRequest):
+    import re
+    all_candidates = [CandidateNode(**cand) for cand in load_registered_candidates()]
+
+    # 1. Try Cognee semantic search to get candidate IDs
+    cognee_ids = []
     try:
         cognee_results = await cognee_search_candidates(request.query)
-
-        # For now, return Cognee's raw results if available.
-        # We'll map them to CandidateNode objects later.
         if cognee_results:
-            formatted_results = []
-
-            for i, result in enumerate(cognee_results):
-                formatted_results.append(
-                CandidateNode(
-                    id=f"cognee-{i}",
-                    name="Cognee Match",
-                    role="Retrieved Memory",
-                    skills=[],
-                    summary=result.text,
-                    match_score=100,
-                    reasoning="Retrieved from Cognee memory.",
-                    matched_nodes=[result.source],
-                )
-            )
-
-            return SearchResponse(
-            success=True,
-            results=formatted_results,
-        )
+            for res in cognee_results:
+                text = ""
+                if hasattr(res, "text"):
+                    text = res.text
+                elif isinstance(res, dict) and "text" in res:
+                    text = res["text"]
+                elif isinstance(res, str):
+                    text = res
+                else:
+                    text = str(res)
+                for fid in re.findall(r"CANDIDATE_ID:\s*([a-f0-9\-]+)", text):
+                    if fid not in cognee_ids:
+                        cognee_ids.append(fid)
     except Exception as e:
         print(f"Cognee search failed: {e}")
 
-    # Fallback to existing mock search
-    query = request.query.lower()
-    results = []
+    # 2. Resolve Cognee IDs + keyword fallback → collect unsorted candidates
+    matched_ids = set()
+    to_score = []  # list of CandidateNode that made it to results
 
-    for candidate in MOCK_CANDIDATES:
+    for cand_id in cognee_ids:
+        for cand in all_candidates:
+            if cand.id == cand_id:
+                to_score.append(cand)
+                matched_ids.add(cand.id)
+                break
+
+    query_lower = request.query.lower()
+    for cand in all_candidates:
+        if cand.id in matched_ids:
+            continue
         if (
-            query in candidate.summary.lower()
-            or query in candidate.role.lower()
-            or any(query in skill.lower() for skill in candidate.skills)
+            query_lower in cand.summary.lower()
+            or query_lower in cand.role.lower()
+            or any(query_lower in skill.lower() for skill in cand.skills)
         ):
-            results.append(candidate)
+            to_score.append(cand)
 
-    return SearchResponse(success=True, results=results)
+    # 3. Score ALL matching candidates in parallel (non-blocking)
+    if to_score:
+        score_tasks = [
+            _score_fn(
+                query=request.query,
+                name=cand.name,
+                summary=cand.summary,
+                skills=cand.skills,
+            )
+            for cand in to_score
+        ]
+        scored_results = await asyncio.gather(*score_tasks, return_exceptions=True)
+
+        for cand, scored in zip(to_score, scored_results):
+            if isinstance(scored, Exception):
+                print(f"Scoring exception for {cand.name}: {scored}")
+                cand.match_score = None
+                cand.reasoning = "Automated scoring failed for this candidate."
+            else:
+                cand.match_score = scored["match_score"]
+                cand.reasoning = scored["reasoning"]
+                if scored.get("matched_nodes"):
+                    cand.matched_nodes = scored["matched_nodes"]
+
+    # 4. Sort: highest score first, None last
+    to_score.sort(key=lambda c: c.match_score if c.match_score is not None else -1, reverse=True)
+
+    return SearchResponse(success=True, results=to_score)
 
 @app.get('/candidates', response_model=SearchResponse)
 async def list_candidates():
@@ -164,17 +216,21 @@ async def list_candidates():
     return SearchResponse(success=True, results=candidates)
 
 @app.post("/feedback")
-async def feedback(
-    candidate_id: str,
-    action: str,
-    recruiter_id: str = "default",
-):
+async def feedback(request: FeedbackRequest):
     try:
         await remember_interaction(
-            candidate_id=candidate_id,
-            action=action,
-            recruiter_id=recruiter_id,
+            candidate_id=request.candidate_id,
+            action=request.action,
+            recruiter_id=request.recruiter_id,
         )
+
+        # Load and update in candidates registry
+        candidates = load_registered_candidates()
+        for cand in candidates:
+            if cand.get("id") == request.candidate_id:
+                cand["status"] = request.action
+                register_candidate(cand)
+                break
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:
@@ -182,7 +238,7 @@ async def feedback(
 
     return {
         "success": True,
-        "message": f"Recorded '{action}' for candidate {candidate_id}",
+        "message": f"Recorded '{request.action}' for candidate {request.candidate_id}",
     }
 @app.post("/improve")
 async def improve():
@@ -206,3 +262,60 @@ async def forget():
         "success": True,
         "message": "All candidate memories deleted successfully.",
     }
+
+@app.post("/chat", response_model=ChatResponse)
+async def chat_with_assistant(request: ChatRequest):
+    try:
+        from app.llm.client import ai
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"LLM client not available: {e}")
+
+    # 1. Recall from Cognee memories
+    cognee_context = ""
+    try:
+        cognee_results = await cognee_search_candidates(request.message)
+        if cognee_results:
+            contexts = []
+            for res in cognee_results:
+                text = ""
+                if hasattr(res, "text"):
+                    text = res.text
+                elif isinstance(res, dict) and "text" in res:
+                    text = res["text"]
+                elif isinstance(res, str):
+                    text = res
+                else:
+                    text = str(res)
+                contexts.append(text)
+            cognee_context = "\n---\n".join(contexts)
+    except Exception as e:
+        print(f"Cognee search failed in chat: {e}")
+
+    # 2. Get registered candidates
+    candidates = load_registered_candidates()
+    candidates_context = json.dumps(candidates, indent=2)
+
+    # 3. Formulate prompt for Gemini
+    prompt = f"""
+You are "RecruitAIr Assistant", a helpful, professional, and intelligent AI recruiter assistant.
+You help recruitment teams analyze candidates, explain match reasoning, and surface candidate insights using memory and parsed resume details.
+
+Here is the current candidate registry context:
+{candidates_context}
+
+Here are the recalled memories and timeline events from the Cognee Memory database matching the user query:
+{cognee_context}
+
+User Query:
+"{request.message}"
+
+Please answer the user's query clearly and concisely. Highlight candidate details, skills, or why they match where appropriate. 
+If the user asks about a specific candidate, focus on them.
+If you refer to memories or interactions (e.g., shortlisted, interviewed), state that they are from the team's shared hiring memory.
+Keep your response concise, friendly, and professional (suitable for recruiters).
+"""
+    try:
+        response = ai.generate(prompt)
+        return ChatResponse(success=True, response=response)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Gemini generation failed: {e}")
