@@ -16,6 +16,7 @@ class CandidateNode(BaseModel):
     email: Optional[str] = None
     education: Optional[List[str]] = None
     years_of_experience: Optional[float] = None
+    status: Optional[str] = None
 
 class UploadResponse(BaseModel):
     success: bool
@@ -28,3 +29,11 @@ class SearchRequest(BaseModel):
 class SearchResponse(BaseModel):
     success: bool
     results: List[CandidateNode]
+
+class ChatRequest(BaseModel):
+    message: str
+    candidate_id: Optional[str] = None
+
+class ChatResponse(BaseModel):
+    success: bool
+    response: str

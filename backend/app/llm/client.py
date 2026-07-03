@@ -40,7 +40,7 @@ class AIClient:
                 if attempt == 1:
                     raise
 
-                time.sleep(60)
+                time.sleep(3)
             
 
 

@@ -68,6 +68,7 @@ const App = () => {
     { id: 1, from: 'bot', text: 'Hi — I can summarize a candidate, explain a match, or highlight the strongest profile in your shortlist.' },
   ]);
   const [messageInput, setMessageInput] = useState('');
+  const [hoveredNode, setHoveredNode] = useState(null);
 
   const getDynamicMatchScore = (candidate) => {
     const text = `${candidate.summary} ${candidate.role} ${candidate.skills.join(' ')}`.toLowerCase();
@@ -138,31 +139,91 @@ const App = () => {
     return `I’m using your current shortlist and preferences to answer this. The strongest profile right now is ${topCandidate.name} at ${topCandidate.match_score}%. If you want, I can also give you a short summary or a deeper reasoning breakdown.`;
   };
 
-  const sendMessage = (text) => {
+  const sendMessage = async (text) => {
     if (!text) return;
     const id = Date.now();
     setMessages((m) => [...m, { id, from: 'user', text }]);
     setMessageInput('');
-    setTimeout(() => {
-      setMessages((m) => [...m, { id: id + 1, from: 'bot', text: buildBotReply(text) }]);
-    }, 700);
+
+    // Append a typing placeholder for the bot
+    setMessages((m) => [...m, { id: id + 1, from: 'bot', text: 'Thinking...' }]);
+
+    try {
+      const response = await fetch(`${backendUrl}/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text }),
+      });
+      const data = await response.json();
+      if (data.success && data.response) {
+        setMessages((m) =>
+          m.map((msg) => (msg.id === id + 1 ? { ...msg, text: data.response } : msg))
+        );
+      } else {
+        setMessages((m) =>
+          m.map((msg) => (msg.id === id + 1 ? { ...msg, text: 'Sorry, I encountered an issue processing your query.' } : msg))
+        );
+      }
+    } catch (error) {
+      setMessages((m) =>
+        m.map((msg) => (msg.id === id + 1 ? { ...msg, text: 'Could not connect to the RecruitAIr assistant backend.' } : msg))
+      );
+    }
   };
 
   useEffect(() => {
-    fetch(`${backendUrl}/candidates`)
-      .then((response) => response.json())
-      .then((data) => {
-        if (data.success && data.results?.length) {
-          setCandidates(data.results);
-        }
+    if (!searchQuery.trim()) {
+      fetch(`${backendUrl}/candidates`)
+        .then((response) => response.json())
+        .then((data) => {
+          if (data.success && data.results?.length) {
+            setCandidates(data.results);
+          }
+        })
+        .catch(() => {
+          setCandidates(demoCandidates);
+        });
+      return;
+    }
+
+    const delayDebounceFn = setTimeout(() => {
+      fetch(`${backendUrl}/search`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: searchQuery }),
       })
-      .catch(() => {
-        setCandidates(demoCandidates);
-      });
-  }, []);
+        .then((response) => response.json())
+        .then((data) => {
+          if (data.success && data.results) {
+            setCandidates(data.results);
+          }
+        })
+        .catch((err) => {
+          console.error("Search error:", err);
+        });
+    }, 400);
+
+    return () => clearTimeout(delayDebounceFn);
+  }, [searchQuery]);
 
   const togglePreference = (key) => {
     setPreferences((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const handleFeedback = async (candidateId, action) => {
+    try {
+      const response = await fetch(`${backendUrl}/feedback?candidate_id=${candidateId}&action=${action}`, {
+        method: 'POST',
+      });
+      const data = await response.json();
+      if (data.success) {
+        setCandidates((prev) =>
+          prev.map((c) => (c.id === candidateId ? { ...c, status: action, last_interacted: 'just now' } : c))
+        );
+      }
+    } catch (error) {
+      console.error("Failed to submit feedback:", error);
+    }
   };
 
   const handleFileUpload = async (e) => {
@@ -215,6 +276,80 @@ const App = () => {
       );
     });
   }, [rankedCandidates, searchQuery]);
+
+  const graphData = useMemo(() => {
+    const center = { id: 'center', label: 'Intent Hub', type: 'center', x: 250, y: 250 };
+    
+    // Position candidate nodes
+    const candNodes = candidates.map((cand, idx) => {
+      const angle = (idx / candidates.length) * 2 * Math.PI;
+      return {
+        id: cand.id,
+        label: cand.name,
+        type: 'candidate',
+        x: 250 + 100 * Math.cos(angle),
+        y: 250 + 100 * Math.sin(angle),
+        matchScore: cand.match_score || 75,
+        role: cand.role,
+        skills: cand.skills,
+      };
+    });
+
+    // Extract unique skills
+    const uniqueSkills = Array.from(new Set(candidates.flatMap((c) => c.skills || [])));
+    const skillNodes = uniqueSkills.map((skill, idx) => {
+      const angle = (idx / uniqueSkills.length) * 2 * Math.PI + Math.PI / 4;
+      return {
+        id: skill,
+        label: skill,
+        type: 'skill',
+        x: 250 + 180 * Math.cos(angle),
+        y: 250 + 180 * Math.sin(angle),
+      };
+    });
+
+    const nodes = [center, ...candNodes, ...skillNodes];
+
+    // Create links
+    const links = [];
+    
+    // Center to candidates
+    candNodes.forEach((candNode) => {
+      links.push({
+        id: `center-${candNode.id}`,
+        source: 'center',
+        target: candNode.id,
+        sourceX: center.x,
+        sourceY: center.y,
+        targetX: candNode.x,
+        targetY: candNode.y,
+        type: 'center-cand',
+      });
+    });
+
+    // Candidates to their skills
+    candNodes.forEach((candNode) => {
+      if (candNode.skills) {
+        candNode.skills.forEach((skill) => {
+          const skillNode = skillNodes.find((s) => s.id === skill);
+          if (skillNode) {
+            links.push({
+              id: `${candNode.id}-${skill}`,
+              source: candNode.id,
+              target: skill,
+              sourceX: candNode.x,
+              sourceY: candNode.y,
+              targetX: skillNode.x,
+              targetY: skillNode.y,
+              type: 'cand-skill',
+            });
+          }
+        });
+      }
+    });
+
+    return { nodes, links };
+  }, [candidates]);
 
   const liveSignals = [
     { label: 'Memory recall', value: '97%', detail: 'Persistent context matched to recruiter intent' },
@@ -582,6 +717,25 @@ const App = () => {
                         ))}
                       </div>
                     </div>
+
+                    <div className={`mt-4 flex flex-wrap gap-2 items-center justify-end border-t pt-4 ${isDarkMode ? 'border-white/[0.04]' : 'border-slate-200'} text-xs`}>
+                      <span className={`text-[10px] uppercase tracking-[0.24em] ${isDarkMode ? 'text-gray-500' : 'text-slate-400'} mr-auto`}>Hiring Action:</span>
+                      {['shortlisted', 'interviewed', 'rejected', 'hired'].map((action) => (
+                        <button
+                          key={action}
+                          onClick={() => handleFeedback(cand.id, action)}
+                          className={`rounded-xl px-3 py-1.5 font-medium uppercase tracking-wider transition ${
+                            cand.status === action
+                              ? 'bg-orange-500 text-black font-semibold'
+                              : isDarkMode
+                                ? 'bg-white/[0.04] text-gray-400 hover:bg-white/[0.08] hover:text-white'
+                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                          }`}
+                        >
+                          {action}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 ))}
               </section>
@@ -596,28 +750,237 @@ const App = () => {
                   </div>
                   <div className={`rounded-full px-3 py-1 text-xs ${isDarkMode ? 'bg-white/[0.04] text-gray-500' : 'bg-slate-100 text-slate-500'}`}>Preview mode</div>
                 </div>
-                <div className="mt-8 grid gap-8 lg:grid-cols-[1.05fr_0.95fr]">
-                  <div className={`relative min-h-[320px] overflow-hidden rounded-[14px] p-6 ${isDarkMode ? 'bg-[#0f1319]' : 'bg-slate-50 ring-1 ring-slate-200'}`}>
-                    <div className="absolute left-[20%] top-[24%] h-20 w-20 rounded-full bg-white/[0.04]" />
-                    <div className="absolute right-[18%] top-[28%] h-20 w-20 rounded-full bg-white/[0.04]" />
-                    <div className="absolute bottom-[20%] left-[35%] h-20 w-20 rounded-full bg-white/[0.04]" />
-                    <div className="absolute left-[28%] top-[30%] h-[1px] w-[40%] rotate-[-12deg] bg-white/[0.08]" />
-                    <div className="absolute left-[41%] top-[52%] h-[1px] w-[30%] rotate-[16deg] bg-white/[0.08]" />
-                    <div className="absolute left-[20%] top-[40%] rounded-full bg-[#0d1017] px-3 py-2 text-xs text-gray-400">Candidate</div>
-                    <div className="absolute right-[20%] top-[40%] rounded-full bg-[#0d1017] px-3 py-2 text-xs text-gray-400">Preference</div>
-                    <div className="absolute bottom-[15%] left-[45%] rounded-full bg-[#0d1017] px-3 py-2 text-xs text-gray-400">Skill</div>
+                <div className="mt-8 grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
+                  <div className={`relative min-h-[400px] overflow-hidden rounded-[14px] p-2 flex items-center justify-center ${isDarkMode ? 'bg-[#0f1319]' : 'bg-slate-50 ring-1 ring-slate-200'}`}>
+                    <svg viewBox="0 0 500 500" className="w-full max-w-[450px] aspect-square select-none">
+                      {/* Render Links */}
+                      {graphData.links.map((link) => {
+                        const isHighlighted = hoveredNode && (link.source === hoveredNode || link.target === hoveredNode);
+                        const isDimmed = hoveredNode && !isHighlighted;
+                        return (
+                          <line
+                            key={link.id}
+                            x1={link.sourceX}
+                            y1={link.sourceY}
+                            x2={link.targetX}
+                            y2={link.targetY}
+                            stroke={isHighlighted ? '#f97316' : isDarkMode ? '#334155' : '#cbd5e1'}
+                            strokeWidth={isHighlighted ? 2.5 : 1.2}
+                            strokeDasharray={link.type === 'center-cand' ? 'none' : '4 4'}
+                            opacity={isDimmed ? 0.15 : isHighlighted ? 1 : 0.6}
+                            className="transition-all duration-300"
+                          />
+                        );
+                      })}
+
+                      {/* Render Nodes */}
+                      {graphData.nodes.map((node) => {
+                        const isCenter = node.type === 'center';
+                        const isCand = node.type === 'candidate';
+                        const isSkill = node.type === 'skill';
+
+                        const isHighlighted = hoveredNode && (
+                          node.id === hoveredNode ||
+                          (isCand && node.skills?.includes(hoveredNode)) ||
+                          (isSkill && graphData.nodes.find(n => n.id === hoveredNode)?.skills?.includes(node.id))
+                        );
+                        const isSelf = hoveredNode === node.id;
+                        const isDimmed = hoveredNode && !isHighlighted;
+
+                        let fillColor = '#1e293b';
+                        let strokeColor = '#475569';
+                        let radius = 10;
+                        if (isCenter) {
+                          fillColor = '#f97316';
+                          strokeColor = '#ea580c';
+                          radius = 16;
+                        } else if (isCand) {
+                          fillColor = '#1e1b4b';
+                          strokeColor = '#6366f1';
+                          radius = 12;
+                        } else if (isSkill) {
+                          fillColor = '#064e3b';
+                          strokeColor = '#10b981';
+                          radius = 8;
+                        }
+
+                        if (isSelf) {
+                          strokeColor = '#f97316';
+                        }
+
+                        return (
+                          <g
+                            key={node.id}
+                            transform={`translate(${node.x}, ${node.y})`}
+                            onMouseEnter={() => setHoveredNode(node.id)}
+                            onMouseLeave={() => setHoveredNode(null)}
+                            className="cursor-pointer transition-all duration-300"
+                            opacity={isDimmed ? 0.35 : 1}
+                          >
+                            {/* Inner circle glowing glow */}
+                            {isSelf && (
+                              <circle
+                                r={radius + 8}
+                                fill="none"
+                                stroke="#f97316"
+                                strokeWidth="2"
+                                opacity="0.4"
+                                className="animate-ping"
+                              />
+                            )}
+
+                            {/* Node circle */}
+                            <circle
+                              r={radius}
+                              fill={fillColor}
+                              stroke={isSelf ? '#f97316' : strokeColor}
+                              strokeWidth={isSelf ? 2.5 : 1.5}
+                              className="transition-colors duration-200"
+                            />
+
+                            {/* Node label */}
+                            <text
+                              y={radius + 14}
+                              textAnchor="middle"
+                              className={`text-[9px] font-medium tracking-wider select-none ${
+                                isSelf ? 'fill-orange-400 font-bold' : isDarkMode ? 'fill-slate-400' : 'fill-slate-600'
+                              }`}
+                            >
+                              {node.label}
+                            </text>
+
+                            {/* Mini match score badge for candidates */}
+                            {isCand && (
+                              <g transform="translate(12, -12)">
+                                <rect
+                                  width="16"
+                                  height="10"
+                                  rx="3"
+                                  fill="#ea580c"
+                                  opacity="0.9"
+                                />
+                                <text
+                                  x="8"
+                                  y="7"
+                                  textAnchor="middle"
+                                  fill="#fff"
+                                  fontSize="6px"
+                                  fontWeight="bold"
+                                >
+                                  {node.matchScore}
+                                </text>
+                              </g>
+                            )}
+                          </g>
+                        );
+                      })}
+                    </svg>
                   </div>
-                  <div className="space-y-3">
-                    {[
-                      { title: 'Recall chain', text: 'Candidate ? Skill ? Preference ? Hiring signal' },
-                      { title: 'Why it matters', text: 'The team can understand the reasoning without needing a technical background.' },
-                      { title: 'Next step', text: 'Connect a real graph renderer such as React Flow for a production-ready view.' },
-                    ].map((item) => (
-                      <div key={item.title} className={`rounded-[12px] p-4 ${isDarkMode ? 'bg-[#0f1319]' : 'bg-slate-50 ring-1 ring-slate-200'}`}>
-                        <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-200' : 'text-slate-700'}`}>{item.title}</p>
-                        <p className={`mt-2 text-sm leading-7 ${isDarkMode ? 'text-gray-500' : 'text-slate-600'}`}>{item.text}</p>
+
+                  <div className="space-y-4">
+                    {/* Render side information depending on hovered state */}
+                    {!hoveredNode && (
+                      <div className={`rounded-[14px] p-6 h-full flex flex-col justify-center border ${isDarkMode ? 'border-white/[0.03] bg-[#0f1319]' : 'border-slate-200 bg-slate-50'}`}>
+                        <div className="rounded-full bg-orange-500/10 p-3 text-orange-500 w-12 h-12 flex items-center justify-center mx-auto mb-4">
+                          <BrainCircuit className="h-6 w-6" />
+                        </div>
+                        <h4 className={`text-sm font-semibold uppercase tracking-wider text-center ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Interactive AI Memory</h4>
+                        <p className={`mt-3 text-xs leading-6 text-center ${isDarkMode ? 'text-gray-500' : 'text-slate-500'}`}>
+                          Hover over any candidate or skill node in the graph to inspect connection pathways, match details, and reasoning traces stored inside Cognee memory.
+                        </p>
                       </div>
-                    ))}
+                    )}
+
+                    {hoveredNode === 'center' && (
+                      <div className={`rounded-[14px] p-6 h-full border ${isDarkMode ? 'border-white/[0.03] bg-[#0f1319]' : 'border-slate-200 bg-slate-50'}`}>
+                        <h4 className="text-sm font-semibold uppercase tracking-wider text-orange-500">Recruiter Intent Hub</h4>
+                        <p className={`mt-3 text-xs leading-6 ${isDarkMode ? 'text-gray-400' : 'text-slate-600'}`}>
+                          This represents the shared recruiter workspace settings. Candidates are dynamically aligned to this center based on:
+                        </p>
+                        <ul className={`mt-4 space-y-2 text-xs list-disc pl-4 ${isDarkMode ? 'text-gray-500' : 'text-slate-500'}`}>
+                          <li>Active workspace developer preferences</li>
+                          <li>Search query terms and search intents</li>
+                          <li>Recruiter shortlist feedback history</li>
+                        </ul>
+                      </div>
+                    )}
+
+                    {hoveredNode && hoveredNode !== 'center' && graphData.nodes.find(n => n.id === hoveredNode)?.type === 'candidate' && (
+                      (() => {
+                        const node = graphData.nodes.find(n => n.id === hoveredNode);
+                        const cand = candidates.find(c => c.id === node.id);
+                        return (
+                          <div className={`rounded-[14px] p-6 border ${isDarkMode ? 'border-white/[0.03] bg-[#0f1319]' : 'border-slate-200 bg-slate-50'}`}>
+                            <div className="flex items-center justify-between">
+                              <h4 className={`text-base font-semibold ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>{node.label}</h4>
+                              <span className="rounded-full bg-indigo-500/10 px-2 py-0.5 text-[9px] text-indigo-300 font-semibold uppercase">Candidate</span>
+                            </div>
+                            <p className="text-xs text-orange-500 mt-1">{node.role}</p>
+
+                            <div className="mt-4 space-y-3">
+                              <div>
+                                <p className={`text-[9px] uppercase tracking-wider ${isDarkMode ? 'text-gray-500' : 'text-slate-400'}`}>Match Confidence</p>
+                                <div className="flex items-center gap-2 mt-1">
+                                  <div className="h-1.5 w-full bg-white/[0.06] rounded-full overflow-hidden">
+                                    <div className="h-full bg-orange-500 rounded-full" style={{ width: `${node.matchScore}%` }} />
+                                  </div>
+                                  <span className="text-xs font-semibold text-orange-400">{node.matchScore}%</span>
+                                </div>
+                              </div>
+
+                              <div>
+                                <p className={`text-[9px] uppercase tracking-wider ${isDarkMode ? 'text-gray-500' : 'text-slate-400'}`}>Skills Mapping</p>
+                                <div className="flex flex-wrap gap-1 mt-1">
+                                  {node.skills?.map(s => (
+                                    <span key={s} className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[9px] text-emerald-400 font-medium">
+                                      {s}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+
+                              {cand?.reasoning && (
+                                <div>
+                                  <p className={`text-[9px] uppercase tracking-wider ${isDarkMode ? 'text-gray-500' : 'text-slate-400'}`}>Memory Context Trace</p>
+                                  <p className={`text-xs mt-1 leading-5 ${isDarkMode ? 'text-gray-400' : 'text-slate-600'}`}>{cand.reasoning}</p>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })()
+                    )}
+
+                    {hoveredNode && hoveredNode !== 'center' && graphData.nodes.find(n => n.id === hoveredNode)?.type === 'skill' && (
+                      (() => {
+                        const node = graphData.nodes.find(n => n.id === hoveredNode);
+                        const possessingCandidates = candidates.filter(c => c.skills?.includes(node.id));
+                        return (
+                          <div className={`rounded-[14px] p-6 border ${isDarkMode ? 'border-white/[0.03] bg-[#0f1319]' : 'border-slate-200 bg-slate-50'}`}>
+                            <div className="flex items-center justify-between">
+                              <h4 className={`text-base font-semibold ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>{node.label}</h4>
+                              <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[9px] text-emerald-300 font-semibold uppercase">Skill Node</span>
+                            </div>
+
+                            <p className={`text-xs mt-3 ${isDarkMode ? 'text-gray-400' : 'text-slate-600'}`}>
+                              This skill node forms relationships in the memory layers of:
+                            </p>
+
+                            <div className="mt-4 space-y-2">
+                              {possessingCandidates.map(c => (
+                                <div key={c.id} className="flex items-center justify-between rounded-lg bg-white/[0.03] p-2 text-xs">
+                                  <span className={isDarkMode ? 'text-gray-300' : 'text-slate-700'}>{c.name}</span>
+                                  <span className="text-orange-500 font-medium">{c.match_score}% match</span>
+                                </div>
+                              ))}
+                              {possessingCandidates.length === 0 && (
+                                <p className="text-xs text-gray-500 italic">No current candidates mapped with this skill.</p>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })()
+                    )}
                   </div>
                 </div>
               </section>
