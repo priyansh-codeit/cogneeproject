@@ -1,7 +1,7 @@
-import cognee
+from app.cognee.client import get_cognee
 
 async def improve_memory():
     """
     Improve Cognee's memory after recruiter interactions.
     """
-    await cognee.improve()
+    await get_cognee().improve()

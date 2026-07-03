@@ -11,6 +11,10 @@ from .schemas import UploadResponse, SearchRequest, SearchResponse, CandidateNod
 from .utils import (
     extract_text_from_pdf,
     build_candidate_summary,
+    load_registered_candidates,
+    now_iso,
+    parse_resume_with_ai,
+    register_candidate,
     store_candidate_memory,
     UPLOAD_DIR,
 )
@@ -31,7 +35,14 @@ app.add_middleware(
     allow_headers=['*'],
 )
 
-MOCK_CANDIDATES = []
+
+def candidate_to_dict(candidate: CandidateNode) -> dict:
+    if hasattr(candidate, 'model_dump'):
+        return candidate.model_dump()
+    return candidate.dict()
+
+
+MOCK_CANDIDATES = [CandidateNode(**candidate) for candidate in load_registered_candidates()]
 
 @app.get('/')
 async def root():
@@ -44,30 +55,61 @@ async def upload_resume(file: UploadFile = File(...)):
 
     file_id = str(uuid.uuid4())
     file_path = os.path.join(UPLOAD_DIR, f'{file_id}.pdf')
+    source_filename = file.filename or f'{file_id}.pdf'
 
     with open(file_path, 'wb') as buffer:
         buffer.write(await file.read())
 
     text = extract_text_from_pdf(file_path)
-    summary = build_candidate_summary(text)
+    if not text.strip():
+        raise HTTPException(status_code=400, detail='Could not extract text from this PDF.')
 
-    candidate_data = {
-        'id': file_id,
-        'name': 'Unknown Candidate',
-        'role': 'Parsed Resume',
-        'skills': ['Parsed', 'Resume'],
-        'summary': summary,
-        'match_score': 75,
-        'reasoning': 'Extracted resume text and stored candidate context.',
-        'matched_nodes': ['Resume_Text', 'Parsed_Skills'],
-    }
+    summary = build_candidate_summary(text)
+    ai_parsed = parse_resume_with_ai(text)
+
+    if ai_parsed:
+        experience = ai_parsed.get('experience') or []
+        role = experience[0].get('title', 'Parsed Resume') if experience else 'Parsed Resume'
+
+        candidate_data = {
+            'id': file_id,
+            'name': ai_parsed.get('name') or 'Unknown Candidate',
+            'role': role,
+            'skills': ai_parsed.get('skills') or ['Parsed', 'Resume'],
+            'summary': ai_parsed.get('summary') or summary,
+            'match_score': 75,
+            'reasoning': 'Parsed with AI resume extraction.',
+            'matched_nodes': ['Resume_Text', 'AI_Parsed_Skills'],
+            'source_filename': source_filename,
+            'stored_file': file_path,
+            'created_at': now_iso(),
+            'email': ai_parsed.get('email'),
+            'education': ai_parsed.get('education'),
+            'years_of_experience': ai_parsed.get('years_of_experience'),
+        }
+    else:
+        candidate_data = {
+            'id': file_id,
+            'name': os.path.splitext(source_filename)[0].replace('_', ' ').replace('-', ' ').strip() or 'Unknown Candidate',
+            'role': 'Parsed Resume',
+            'skills': ['Parsed', 'Resume'],
+            'summary': summary,
+            'match_score': 75,
+            'reasoning': 'Extracted resume text and stored candidate context. AI parsing unavailable, used fallback.',
+            'matched_nodes': ['Resume_Text', 'Parsed_Skills'],
+            'source_filename': source_filename,
+            'stored_file': file_path,
+            'created_at': now_iso(),
+        }
 
     candidate = CandidateNode(**candidate_data)
     MOCK_CANDIDATES.append(candidate)
+    register_candidate(candidate_to_dict(candidate))
 
-    memory_saved = await store_candidate_memory(candidate_data)
+    memory_saved = await store_candidate_memory(candidate_data, text)
     if not memory_saved:
         candidate.reasoning += ' Cognee storage failed or is not configured.'
+        register_candidate(candidate_to_dict(candidate))
 
     return UploadResponse(success=True, message='Resume uploaded successfully.', candidate=candidate)
 
@@ -118,7 +160,8 @@ async def search_candidates(request: SearchRequest):
 
 @app.get('/candidates', response_model=SearchResponse)
 async def list_candidates():
-    return SearchResponse(success=True, results=MOCK_CANDIDATES)
+    candidates = [CandidateNode(**candidate) for candidate in load_registered_candidates()]
+    return SearchResponse(success=True, results=candidates)
 
 @app.post("/feedback")
 async def feedback(
@@ -126,11 +169,16 @@ async def feedback(
     action: str,
     recruiter_id: str = "default",
 ):
-    await remember_interaction(
-        candidate_id=candidate_id,
-        action=action,
-        recruiter_id=recruiter_id,
-    )
+    try:
+        await remember_interaction(
+            candidate_id=candidate_id,
+            action=action,
+            recruiter_id=recruiter_id,
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     return {
         "success": True,
@@ -138,7 +186,10 @@ async def feedback(
     }
 @app.post("/improve")
 async def improve():
-    await improve_memory()
+    try:
+        await improve_memory()
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     return {
         "success": True,
@@ -146,7 +197,10 @@ async def improve():
     }
 @app.post("/forget")
 async def forget():
-    await delete_all_candidates()
+    try:
+        await delete_all_candidates()
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     return {
         "success": True,
