@@ -44,29 +44,6 @@
 | Memory | Cognee |
 | Resume Processing | PyMuPDF |
 
----
-
-## 📁 Project structure
-
-```txt
-recruitAIr/
-├── backend/
-│   ├── app/
-│   │   ├── __init__.py
-│   │   ├── main.py
-│   │   ├── schemas.py
-│   │   └── utils.py
-│   ├── requirements.txt
-├── frontend/
-│   ├── index.html
-│   ├── package.json
-│   ├── vite.config.js
-│   ├── src/
-│   │   ├── main.jsx
-│   │   ├── App.jsx
-│   │   └── style.css
-├── README.md
-```
 
 ---
 
