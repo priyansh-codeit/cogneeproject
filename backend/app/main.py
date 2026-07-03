@@ -1,6 +1,7 @@
 import os
 import uuid
 import json
+import asyncio
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
@@ -19,6 +20,17 @@ from .utils import (
     store_candidate_memory,
     UPLOAD_DIR,
 )
+
+# Scoring is optional — if GEMINI_API_KEY is missing the import succeeds
+# (lazy-init client) and individual calls gracefully return match_score=None.
+try:
+    from app.llm.scoring import score_candidate_against_query as _score_fn
+    _scoring_available = True
+except Exception as _score_import_err:
+    print(f"Scoring unavailable: {_score_import_err}")
+    _scoring_available = False
+    async def _score_fn(query, name, summary, skills):
+        return {"match_score": None, "reasoning": "Scoring module unavailable.", "matched_nodes": []}
 
 load_dotenv()
 
@@ -123,16 +135,14 @@ async def upload_resume(file: UploadFile = File(...)):
 
 @app.post('/search', response_model=SearchResponse)
 async def search_candidates(request: SearchRequest):
-    from app.llm.scoring import score_candidate_against_query
+    import re
     all_candidates = [CandidateNode(**cand) for cand in load_registered_candidates()]
-    results = []
 
-    # 1. Try Cognee search
+    # 1. Try Cognee semantic search to get candidate IDs
     cognee_ids = []
     try:
         cognee_results = await cognee_search_candidates(request.query)
         if cognee_results:
-            import re
             for res in cognee_results:
                 text = ""
                 if hasattr(res, "text"):
@@ -143,59 +153,62 @@ async def search_candidates(request: SearchRequest):
                     text = res
                 else:
                     text = str(res)
-
-                found_ids = re.findall(r"CANDIDATE_ID:\s*([a-f0-9\-]+)", text)
-                for fid in found_ids:
+                for fid in re.findall(r"CANDIDATE_ID:\s*([a-f0-9\-]+)", text):
                     if fid not in cognee_ids:
                         cognee_ids.append(fid)
     except Exception as e:
         print(f"Cognee search failed: {e}")
 
-    # 2. Map Cognee IDs back to actual candidates and score with LLM
+    # 2. Resolve Cognee IDs + keyword fallback → collect unsorted candidates
     matched_ids = set()
+    to_score = []  # list of CandidateNode that made it to results
+
     for cand_id in cognee_ids:
         for cand in all_candidates:
             if cand.id == cand_id:
-                scored = score_candidate_against_query(
-                    query=request.query,
-                    name=cand.name,
-                    summary=cand.summary,
-                    skills=cand.skills,
-                )
-                cand.match_score = scored["match_score"]
-                cand.reasoning = scored["reasoning"]
-                if scored["matched_nodes"]:
-                    cand.matched_nodes = scored["matched_nodes"]
-                results.append(cand)
+                to_score.append(cand)
                 matched_ids.add(cand.id)
                 break
 
-    # 3. Fallback: keyword match remaining candidates, then score with LLM
-    query = request.query.lower()
+    query_lower = request.query.lower()
     for cand in all_candidates:
         if cand.id in matched_ids:
             continue
         if (
-            query in cand.summary.lower()
-            or query in cand.role.lower()
-            or any(query in skill.lower() for skill in cand.skills)
+            query_lower in cand.summary.lower()
+            or query_lower in cand.role.lower()
+            or any(query_lower in skill.lower() for skill in cand.skills)
         ):
-            scored = score_candidate_against_query(
+            to_score.append(cand)
+
+    # 3. Score ALL matching candidates in parallel (non-blocking)
+    if to_score:
+        score_tasks = [
+            _score_fn(
                 query=request.query,
                 name=cand.name,
                 summary=cand.summary,
                 skills=cand.skills,
             )
-            cand.match_score = scored["match_score"]
-            cand.reasoning = scored["reasoning"]
-            if scored["matched_nodes"]:
-                cand.matched_nodes = scored["matched_nodes"]
-            results.append(cand)
+            for cand in to_score
+        ]
+        scored_results = await asyncio.gather(*score_tasks, return_exceptions=True)
 
-    # Sort: highest match_score first, None scores go last
-    results.sort(key=lambda c: c.match_score if c.match_score is not None else -1, reverse=True)
+        for cand, scored in zip(to_score, scored_results):
+            if isinstance(scored, Exception):
+                print(f"Scoring exception for {cand.name}: {scored}")
+                cand.match_score = None
+                cand.reasoning = "Automated scoring failed for this candidate."
+            else:
+                cand.match_score = scored["match_score"]
+                cand.reasoning = scored["reasoning"]
+                if scored.get("matched_nodes"):
+                    cand.matched_nodes = scored["matched_nodes"]
 
-    return SearchResponse(success=True, results=results)
+    # 4. Sort: highest score first, None last
+    to_score.sort(key=lambda c: c.match_score if c.match_score is not None else -1, reverse=True)
+
+    return SearchResponse(success=True, results=to_score)
 
 @app.get('/candidates', response_model=SearchResponse)
 async def list_candidates():
