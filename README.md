@@ -92,7 +92,7 @@ Open `http://localhost:5173` to view the RecruitAIr dashboard.
 
 GitHub Pages only hosts the **static frontend** bundle. The FastAPI backend must be deployed separately on a platform like [Render](https://render.com), [Railway](https://railway.app), or [Fly.io](https://fly.io).
 
-Once the backend is live:
+Once the backend is live,
 
 1. Copy its public URL (no trailing slash, e.g. `https://recruitair-api.onrender.com`).
 2. Go to your GitHub repo → **Settings → Secrets and variables → Actions**.
