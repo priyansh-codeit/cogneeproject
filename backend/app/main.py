@@ -8,7 +8,7 @@ from app.cognee.interaction import remember_interaction
 from app.cognee.recall import search_candidates as cognee_search_candidates
 from app.cognee.improve import improve_memory
 from app.cognee.forget import delete_all_candidates
-from .schemas import UploadResponse, SearchRequest, SearchResponse, CandidateNode, ChatRequest, ChatResponse
+from .schemas import UploadResponse, SearchRequest, SearchResponse, CandidateNode, ChatRequest, ChatResponse, FeedbackRequest
 from .utils import (
     extract_text_from_pdf,
     build_candidate_summary,
@@ -72,21 +72,28 @@ async def upload_resume(file: UploadFile = File(...)):
         experience = ai_parsed.get('experience') or []
         role = experience[0].get('title', 'Parsed Resume') if experience else 'Parsed Resume'
 
+        # Compute dynamic match score based on parsed resume quality
+        yoe = ai_parsed.get('years_of_experience') or 0.0
+        try:
+            yoe = float(yoe)
+        except (ValueError, TypeError):
+            yoe = 0.0
+
         candidate_data = {
             'id': file_id,
             'name': ai_parsed.get('name') or 'Unknown Candidate',
             'role': role,
             'skills': ai_parsed.get('skills') or ['Parsed', 'Resume'],
             'summary': ai_parsed.get('summary') or summary,
-            'match_score': 75,
-            'reasoning': 'Parsed with AI resume extraction.',
+            'match_score': None,
+            'reasoning': 'Resume ingested. Not yet scored against a search query.',
             'matched_nodes': ['Resume_Text', 'AI_Parsed_Skills'],
             'source_filename': source_filename,
             'stored_file': file_path,
             'created_at': now_iso(),
             'email': ai_parsed.get('email'),
             'education': ai_parsed.get('education'),
-            'years_of_experience': ai_parsed.get('years_of_experience'),
+            'years_of_experience': yoe,
         }
     else:
         candidate_data = {
@@ -95,8 +102,8 @@ async def upload_resume(file: UploadFile = File(...)):
             'role': 'Parsed Resume',
             'skills': ['Parsed', 'Resume'],
             'summary': summary,
-            'match_score': 75,
-            'reasoning': 'Extracted resume text and stored candidate context. AI parsing unavailable, used fallback.',
+            'match_score': None,
+            'reasoning': 'Resume ingested. Not yet scored against a search query.',
             'matched_nodes': ['Resume_Text', 'Parsed_Skills'],
             'source_filename': source_filename,
             'stored_file': file_path,
@@ -116,6 +123,7 @@ async def upload_resume(file: UploadFile = File(...)):
 
 @app.post('/search', response_model=SearchResponse)
 async def search_candidates(request: SearchRequest):
+    from app.llm.scoring import score_candidate_against_query
     all_candidates = [CandidateNode(**cand) for cand in load_registered_candidates()]
     results = []
 
@@ -143,20 +151,26 @@ async def search_candidates(request: SearchRequest):
     except Exception as e:
         print(f"Cognee search failed: {e}")
 
-    # 2. Map Cognee IDs back to actual candidates
+    # 2. Map Cognee IDs back to actual candidates and score with LLM
     matched_ids = set()
     for cand_id in cognee_ids:
         for cand in all_candidates:
             if cand.id == cand_id:
-                cand.match_score = 95 - len(results) * 3
-                if cand.match_score < 70:
-                    cand.match_score = 70
-                cand.reasoning = f"Retrieved via Cognee memory layer matching: '{request.query}'."
+                scored = score_candidate_against_query(
+                    query=request.query,
+                    name=cand.name,
+                    summary=cand.summary,
+                    skills=cand.skills,
+                )
+                cand.match_score = scored["match_score"]
+                cand.reasoning = scored["reasoning"]
+                if scored["matched_nodes"]:
+                    cand.matched_nodes = scored["matched_nodes"]
                 results.append(cand)
                 matched_ids.add(cand.id)
                 break
 
-    # 3. Fallback: search remaining candidates using keyword matching
+    # 3. Fallback: keyword match remaining candidates, then score with LLM
     query = request.query.lower()
     for cand in all_candidates:
         if cand.id in matched_ids:
@@ -166,9 +180,20 @@ async def search_candidates(request: SearchRequest):
             or query in cand.role.lower()
             or any(query in skill.lower() for skill in cand.skills)
         ):
-            cand.match_score = 75
-            cand.reasoning = f"Keyword match for: '{request.query}'."
+            scored = score_candidate_against_query(
+                query=request.query,
+                name=cand.name,
+                summary=cand.summary,
+                skills=cand.skills,
+            )
+            cand.match_score = scored["match_score"]
+            cand.reasoning = scored["reasoning"]
+            if scored["matched_nodes"]:
+                cand.matched_nodes = scored["matched_nodes"]
             results.append(cand)
+
+    # Sort: highest match_score first, None scores go last
+    results.sort(key=lambda c: c.match_score if c.match_score is not None else -1, reverse=True)
 
     return SearchResponse(success=True, results=results)
 
@@ -178,23 +203,19 @@ async def list_candidates():
     return SearchResponse(success=True, results=candidates)
 
 @app.post("/feedback")
-async def feedback(
-    candidate_id: str,
-    action: str,
-    recruiter_id: str = "default",
-):
+async def feedback(request: FeedbackRequest):
     try:
         await remember_interaction(
-            candidate_id=candidate_id,
-            action=action,
-            recruiter_id=recruiter_id,
+            candidate_id=request.candidate_id,
+            action=request.action,
+            recruiter_id=request.recruiter_id,
         )
 
         # Load and update in candidates registry
         candidates = load_registered_candidates()
         for cand in candidates:
-            if cand.get("id") == candidate_id:
-                cand["status"] = action
+            if cand.get("id") == request.candidate_id:
+                cand["status"] = request.action
                 register_candidate(cand)
                 break
     except RuntimeError as exc:

@@ -70,37 +70,7 @@ const App = () => {
   const [messageInput, setMessageInput] = useState('');
   const [hoveredNode, setHoveredNode] = useState(null);
 
-  const getDynamicMatchScore = (candidate) => {
-    const text = `${candidate.summary} ${candidate.role} ${candidate.skills.join(' ')}`.toLowerCase();
-    const query = searchQuery.toLowerCase().trim();
-    const enabledPreferences = Object.entries(preferences)
-      .filter(([, enabled]) => enabled)
-      .map(([key]) => key);
 
-    const baseScore = Number(candidate.match_score) || 75;
-    const queryTerms = query.split(/\s+/).filter(Boolean);
-
-    const preferenceKeywords = {
-      microservices: ['microservices', 'kubernetes', 'distributed systems', 'backend', 'systems', 'platform'],
-      cloudNative: ['cloud', 'aws', 'docker', 'devops', 'kubernetes', 'platform'],
-      academicResearch: ['research', 'ai', 'ml', 'llm', 'graph', 'python', 'pytorch', 'model'],
-    };
-
-    const preferenceBoost = enabledPreferences.reduce((total, pref) => {
-      const keywords = preferenceKeywords[pref] || [];
-      return total + (keywords.some((keyword) => text.includes(keyword)) ? 8 : 0);
-    }, 0);
-
-    const roleBoost = queryTerms.some((term) => candidate.role.toLowerCase().includes(term)) ? 8 : 0;
-    const skillMatches = queryTerms.filter((term) => candidate.skills.some((skill) => skill.toLowerCase().includes(term)));
-    const skillBoost = skillMatches.length * 6;
-    const summaryBoost = queryTerms.some((term) => text.includes(term)) ? 6 : 0;
-    const baselineBoost = enabledPreferences.length ? Math.min(enabledPreferences.length * 2, 6) : 0;
-
-    const score = baseScore - 6 + preferenceBoost + roleBoost + skillBoost + summaryBoost + baselineBoost;
-
-    return Math.min(99, Math.max(60, Math.round(score)));
-  };
 
   const buildBotReply = (userText) => {
     const query = userText.toLowerCase().trim();
@@ -212,8 +182,10 @@ const App = () => {
 
   const handleFeedback = async (candidateId, action) => {
     try {
-      const response = await fetch(`${backendUrl}/feedback?candidate_id=${candidateId}&action=${action}`, {
+      const response = await fetch(`${backendUrl}/feedback`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ candidate_id: candidateId, action }),
       });
       const data = await response.json();
       if (data.success) {
@@ -256,13 +228,8 @@ const App = () => {
   };
 
   const rankedCandidates = useMemo(() => {
-    return candidates
-      .map((candidate) => ({
-        ...candidate,
-        match_score: getDynamicMatchScore(candidate),
-      }))
-      .sort((a, b) => b.match_score - a.match_score);
-  }, [candidates, preferences, searchQuery]);
+    return [...candidates].sort((a, b) => (b.match_score ?? -1) - (a.match_score ?? -1));
+  }, [candidates]);
 
   const filteredCandidates = useMemo(() => {
     const query = searchQuery.toLowerCase();
@@ -289,7 +256,7 @@ const App = () => {
         type: 'candidate',
         x: 250 + 100 * Math.cos(angle),
         y: 250 + 100 * Math.sin(angle),
-        matchScore: cand.match_score || 75,
+        matchScore: cand.match_score ?? 0,
         role: cand.role,
         skills: cand.skills,
       };
@@ -688,7 +655,9 @@ const App = () => {
                         <p className="mt-1 text-sm text-orange-500">{cand.role}</p>
                       </div>
                       <div className="rounded-2xl bg-orange-500/10 px-4 py-3 text-right">
-                        <p className="text-2xl font-semibold text-orange-500">{cand.match_score}%</p>
+                        <p className="text-2xl font-semibold text-orange-500">
+                          {cand.match_score != null ? `${cand.match_score}%` : 'Not scored yet'}
+                        </p>
                         <p className="text-[10px] uppercase tracking-[0.24em] text-gray-500">match score</p>
                       </div>
                     </div>

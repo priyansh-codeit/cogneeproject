@@ -7,7 +7,7 @@ class CandidateNode(BaseModel):
     role: str
     skills: List[str]
     summary: str
-    match_score: int
+    match_score: Optional[int] = None
     reasoning: str
     matched_nodes: List[str]
     source_filename: Optional[str] = None
@@ -37,3 +37,8 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     success: bool
     response: str
+
+class FeedbackRequest(BaseModel):
+    candidate_id: str
+    action: str
+    recruiter_id: str = "default"
