@@ -266,28 +266,45 @@ async def list_candidates():
 
 @app.post("/feedback")
 async def feedback(request: FeedbackRequest):
+    # 1. Update status in local candidates registry (Core Action)
+    registry_updated = False
+    try:
+        candidates = load_registered_candidates()
+        for cand in candidates:
+            if cand.get("id") == request.candidate_id:
+                cand["status"] = request.action
+                register_candidate(cand)
+                registry_updated = True
+                break
+    except Exception as e:
+        print(f"Failed to update candidate registry: {e}")
+
+    if not registry_updated:
+        # If candidate wasn't found in registered list, check in our in-memory mock candidates list
+        for cand in MOCK_CANDIDATES:
+            if cand.id == request.candidate_id:
+                cand.status = request.action
+                break
+
+    # 2. Log interaction to Cognee memory (Best Effort)
+    cognee_success = True
+    cognee_error = None
     try:
         await remember_interaction(
             candidate_id=request.candidate_id,
             action=request.action,
             recruiter_id=request.recruiter_id,
         )
-
-        # Load and update in candidates registry
-        candidates = load_registered_candidates()
-        for cand in candidates:
-            if cand.get("id") == request.candidate_id:
-                cand["status"] = request.action
-                register_candidate(cand)
-                break
-    except RuntimeError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        print(f"Cognee interaction logging failed (non-fatal): {exc}")
+        cognee_success = False
+        cognee_error = str(exc)
 
     return {
         "success": True,
-        "message": f"Recorded '{request.action}' for candidate {request.candidate_id}",
+        "message": f"Recorded '{request.action}' for candidate {request.candidate_id}.",
+        "cognee_success": cognee_success,
+        "cognee_error": cognee_error
     }
 @app.post("/improve")
 async def improve():
