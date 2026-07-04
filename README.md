@@ -1,6 +1,6 @@
 # RecruitAIr
 
-> AI-powered recruiter workspace for memory-first hiring.phak
+> AI-powered recruiter workspace for memory-first hiring.
 
 ---
 
