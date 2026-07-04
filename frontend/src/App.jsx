@@ -56,6 +56,8 @@ const App = () => {
   const [uploadStatus, setUploadStatus] = useState(null);
   const [candidates, setCandidates] = useState(demoCandidates);
   const [isSignedIn, setIsSignedIn] = useState(true);
+  const [userName, setUserName] = useState('Admin');
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [preferences, setPreferences] = useState({
     microservices: true,
     cloudNative: false,
@@ -185,7 +187,11 @@ const App = () => {
       const response = await fetch(`${backendUrl}/feedback`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ candidate_id: candidateId, action }),
+        body: JSON.stringify({ 
+          candidate_id: candidateId, 
+          action, 
+          recruiter_id: userName || 'default' 
+        }),
       });
       const data = await response.json();
       if (data.success) {
@@ -324,11 +330,7 @@ const App = () => {
     { label: 'Ranking confidence', value: '94%', detail: 'High certainty from vector + graph overlap' },
   ];
 
-  const recentItems = [
-    { label: 'Out of Box AI Projects', tab: 'graph', query: 'ai' },
-    { label: 'Personality Trait Analysis', tab: 'graph', query: 'personality' },
-    { label: 'Graph of fx=x^2-5x+6', tab: 'graph', query: 'graph' },
-  ];
+
 
   return (
     <div className={`min-h-screen antialiased selection:bg-orange-500/20 selection:text-orange-100 ${isDarkMode ? 'bg-[#05070b] text-gray-200' : 'bg-[#f4f7fb] text-slate-800'}`}>
@@ -374,23 +376,7 @@ const App = () => {
               >
                 Memory
               </button>
-              <div className={`mt-4 border-t pt-4 text-xs ${isDarkMode ? 'border-white/[0.03] text-gray-500' : 'border-slate-200 text-slate-400'}`}>RECENTS</div>
-              <ul className="mt-3 space-y-1">
-                {recentItems.map((item) => (
-                  <li key={item.label}>
-                    <button
-                      onClick={() => {
-                        setActiveTab(item.tab);
-                        setSearchQuery(item.query);
-                        setSidebarOpen(false);
-                      }}
-                      className={`w-full rounded-md px-3 py-2 text-left text-sm transition ${isDarkMode ? 'text-gray-400 hover:bg-white/10 hover:text-white' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}`}
-                    >
-                      {item.label}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+
             </nav>
           </div>
         </aside>
@@ -426,13 +412,96 @@ const App = () => {
                 >
                   {isDarkMode ? <SunMedium className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                 </button>
-                <button
-                  onClick={() => setIsSignedIn((prev) => !prev)}
-                  className={`flex items-center gap-2 rounded-full px-3 py-2 text-sm transition ${isDarkMode ? 'bg-[#11151c] text-gray-300 hover:text-white' : 'bg-slate-100 text-slate-700 hover:text-slate-900'}`}
-                >
-                  <UserCircle2 className="h-4 w-4 text-orange-500" />
-                  {isSignedIn ? 'Priyansh' : 'Sign in'}
-                </button>
+                <div className="relative">
+                  <button
+                    onClick={() => {
+                      if (!isSignedIn) {
+                        setIsSignedIn(true);
+                        setUserName('Admin');
+                      } else {
+                        setShowProfileMenu((prev) => !prev);
+                      }
+                    }}
+                    className={`flex items-center gap-2 rounded-full px-3 py-2 text-sm transition ${isDarkMode ? 'bg-[#11151c] text-gray-300 hover:text-white' : 'bg-slate-100 text-slate-700 hover:text-slate-900'}`}
+                  >
+                    <UserCircle2 className="h-4 w-4 text-orange-500" />
+                    {isSignedIn ? userName : 'Sign in'}
+                  </button>
+
+                  {isSignedIn && showProfileMenu && (
+                    <>
+                      <div 
+                        className="fixed inset-0 z-10" 
+                        onClick={() => setShowProfileMenu(false)}
+                      />
+                      <div className={`absolute right-0 mt-2 w-64 rounded-xl border p-4 shadow-xl z-20 transition-all duration-200 ${
+                        isDarkMode 
+                          ? 'bg-[#0f1319] border-white/[0.05] text-white' 
+                          : 'bg-white border-slate-200 text-slate-900'
+                      }`}>
+                        <div className="text-xs font-semibold uppercase tracking-wider text-orange-500 mb-2">
+                          Active Recruiter
+                        </div>
+                        
+                        <div className="mb-4">
+                          <label className={`block text-[10px] uppercase font-semibold mb-1 ${isDarkMode ? 'text-gray-500' : 'text-slate-400'}`}>
+                            Recruiter Name
+                          </label>
+                          <input
+                            type="text"
+                            value={userName}
+                            onChange={(e) => setUserName(e.target.value)}
+                            className={`w-full text-xs rounded-lg px-2.5 py-1.5 border outline-none transition ${
+                              isDarkMode 
+                                ? 'bg-black/30 border-white/10 text-white focus:border-orange-500/50' 
+                                : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-orange-500/50'
+                            }`}
+                            placeholder="Type recruiter name..."
+                          />
+                        </div>
+
+                        <div className="mb-4">
+                          <span className={`block text-[10px] uppercase font-semibold mb-2 ${isDarkMode ? 'text-gray-500' : 'text-slate-400'}`}>
+                            Switch Profile
+                          </span>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {['Aayan', 'Priyansh', 'Ranak', 'Harshit'].map((name) => (
+                              <button
+                                key={name}
+                                onClick={() => setUserName(name)}
+                                className={`text-[11px] font-medium py-1 px-2 rounded-lg text-left transition ${
+                                  userName === name
+                                    ? 'bg-orange-500/10 text-orange-400 border border-orange-500/30'
+                                    : isDarkMode
+                                      ? 'bg-white/[0.02] hover:bg-white/[0.06] text-gray-400 hover:text-white border border-transparent'
+                                      : 'bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 border border-transparent'
+                                }`}
+                              >
+                                {name}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className={`h-px my-3 ${isDarkMode ? 'bg-white/[0.05]' : 'bg-slate-100'}`} />
+
+                        <button
+                          onClick={() => {
+                            setIsSignedIn(false);
+                            setShowProfileMenu(false);
+                          }}
+                          className={`w-full flex items-center justify-center gap-2 text-xs font-semibold py-2 px-3 rounded-lg border transition ${
+                            isDarkMode
+                              ? 'border-red-500/20 bg-red-500/5 text-red-400 hover:bg-red-500/10'
+                              : 'border-red-200 bg-red-50 text-red-600 hover:bg-red-100'
+                          }`}
+                        >
+                          Sign Out
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
           </header>
