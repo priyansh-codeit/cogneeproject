@@ -82,7 +82,13 @@ async def upload_resume(file: UploadFile = File(...)):
 
     if ai_parsed:
         experience = ai_parsed.get('experience') or []
-        role = experience[0].get('title', 'Parsed Resume') if experience else 'Parsed Resume'
+        role = 'Parsed Resume'
+        if experience:
+            first_exp = experience[0]
+            if isinstance(first_exp, dict):
+                role = first_exp.get('title') or first_exp.get('role') or 'Parsed Resume'
+            elif isinstance(first_exp, str):
+                role = first_exp
 
         # Compute dynamic match score based on parsed resume quality
         yoe = ai_parsed.get('years_of_experience') or 0.0
@@ -91,11 +97,54 @@ async def upload_resume(file: UploadFile = File(...)):
         except (ValueError, TypeError):
             yoe = 0.0
 
+        # Clean/normalize education list to List[str]
+        education_raw = ai_parsed.get('education')
+        education_cleaned = []
+        if isinstance(education_raw, list):
+            for edu in education_raw:
+                if isinstance(edu, dict):
+                    parts = []
+                    for k in ['degree', 'major', 'field_of_study', 'school', 'institution', 'university', 'year', 'date']:
+                        v = edu.get(k) or edu.get(k.upper()) or edu.get(k.capitalize())
+                        if v:
+                            parts.append(str(v))
+                    if not parts:
+                        parts = [str(val) for val in edu.values() if val]
+                    if parts:
+                        education_cleaned.append(" - ".join(parts))
+                elif isinstance(edu, str):
+                    education_cleaned.append(edu)
+                elif edu is not None:
+                    education_cleaned.append(str(edu))
+        elif isinstance(education_raw, str):
+            education_cleaned = [education_raw]
+        else:
+            education_cleaned = None
+
+        # Clean/normalize skills list to List[str]
+        skills_raw = ai_parsed.get('skills')
+        skills_cleaned = []
+        if isinstance(skills_raw, list):
+            for skill in skills_raw:
+                if isinstance(skill, dict):
+                    parts = [str(val) for val in skill.values() if val]
+                    if parts:
+                        skills_cleaned.append(" - ".join(parts))
+                elif isinstance(skill, str):
+                    skills_cleaned.append(skill)
+                elif skill is not None:
+                    skills_cleaned.append(str(skill))
+        elif isinstance(skills_raw, str):
+            skills_cleaned = [s.strip() for s in skills_raw.split(',') if s.strip()]
+
+        if not skills_cleaned:
+            skills_cleaned = ['Parsed', 'Resume']
+
         candidate_data = {
             'id': file_id,
             'name': ai_parsed.get('name') or 'Unknown Candidate',
             'role': role,
-            'skills': ai_parsed.get('skills') or ['Parsed', 'Resume'],
+            'skills': skills_cleaned,
             'summary': ai_parsed.get('summary') or summary,
             'match_score': None,
             'reasoning': 'Resume ingested. Not yet scored against a search query.',
@@ -104,7 +153,7 @@ async def upload_resume(file: UploadFile = File(...)):
             'stored_file': file_path,
             'created_at': now_iso(),
             'email': ai_parsed.get('email'),
-            'education': ai_parsed.get('education'),
+            'education': education_cleaned,
             'years_of_experience': yoe,
         }
     else:
