@@ -20,6 +20,29 @@
     "email": null,
     "education": null,
     "years_of_experience": null,
+    "status": "shortlisted"
+  },
+  {
+    "id": "04ab04c7-82d9-462a-951f-7db59cdebafd",
+    "name": "test resume",
+    "role": "Parsed Resume",
+    "skills": [
+      "Parsed",
+      "Resume"
+    ],
+    "summary": "Test Candidate Name: Test Candidate Email: test@example.com Skills: Python, FastAPI, Docker, Git Experience: 2 years Projects: Resume Parser, RecruitAIr Backend Education: B.Tech Computer Science ",
+    "match_score": null,
+    "reasoning": "Resume ingested. Not yet scored against a search query.",
+    "matched_nodes": [
+      "Resume_Text",
+      "Parsed_Skills"
+    ],
+    "source_filename": "test_resume.pdf",
+    "stored_file": "C:\\Users\\aayan\\.gemini\\antigravity\\scratch\\recruitAIr\\uploads\\04ab04c7-82d9-462a-951f-7db59cdebafd.pdf",
+    "created_at": "2026-07-04T20:28:40.324843+00:00",
+    "email": null,
+    "education": null,
+    "years_of_experience": null,
     "status": null
   },
   {
@@ -47,6 +70,103 @@
       "B.Tech - Computer Science"
     ],
     "years_of_experience": 2.0,
-    "status": null
+    "status": "shortlisted"
+  },
+  {
+    "id": "e0e088e2-5968-4736-90f2-c6abc8814cda",
+    "name": "Test Candidate",
+    "role": "Parsed Resume",
+    "skills": [
+      "Python",
+      "FastAPI",
+      "Docker",
+      "Git"
+    ],
+    "summary": "Test Candidate Name: Test Candidate Email: test@example.com Skills: Python, FastAPI, Docker, Git Experience: 2 years Projects: Resume Parser, RecruitAIr Backend Education: B.Tech Computer Science ",
+    "match_score": null,
+    "reasoning": "Resume ingested. Not yet scored against a search query. Cognee storage failed or is not configured.",
+    "matched_nodes": [
+      "Resume_Text",
+      "AI_Parsed_Skills"
+    ],
+    "source_filename": "test_resume.pdf",
+    "stored_file": "C:\\Users\\aayan\\.gemini\\antigravity\\scratch\\recruitAIr\\uploads\\e0e088e2-5968-4736-90f2-c6abc8814cda.pdf",
+    "created_at": "2026-07-04T19:32:45.779964+00:00",
+    "email": "test@example.com",
+    "education": [
+      "B.Tech Computer Science"
+    ],
+    "years_of_experience": 2.0,
+    "status": "interviewed"
+  },
+  {
+    "id": "7fad1907-2bb4-4eb3-a2c1-670aff0ca272",
+    "name": "Priyansh Yadav Resume",
+    "role": "Parsed Resume",
+    "skills": [
+      "Parsed",
+      "Resume"
+    ],
+    "summary": "Priyansh Yadav  6307476100 | y.priyansh2438@gmail.com | linkedin.com/in/priyansh-yadav-8a6a22302 | https://github.com/priyansh-codeit  https://codeforces.com/profile/priyanshyadav | https://leetcode.com/u/bretschneiders/  Education  Manipal Institute of Technology  Manipal, Karnataka  B.Tech in Computer Science and Engineering  Aug. 2025 \u2013 Present  Dr. Virendra Swarup Education Centre  Kanpur, Uttar Pradesh  Class XII \u2014 ISC Board | Score: 92%  |  Class X \u2014 ICSE Board | Score: 95.4%  2024 / 2022  Experience  Campus Ambassador \u2014 Imagine.bo  2026 \u2013 Present  Imagine.bo  Remote  \u2022 Represented Imagine.bo on campus, driving awareness and adoption among students and faculty through demo sessions  and workshops  \u2022 Collected user feedback and relayed to the Imagine.bo team; collaborated with ambassadors across institutions on  outreach campaigns  ML Research \u2014 Self-Driven  2025 \u2013 Present  Independent  Manipal, Karnataka  \u2022 Explored supervised ML models (Linear Regression, Decision Trees) on structured datasets  \u2022 analysed feature importance and generalization  \u2022 Developed understanding of bias-variance trade-offs, cross-validation, overfitting, and model evaluation metrics  Projects  Student",
+    "match_score": null,
+    "reasoning": "Resume ingested. Not yet scored against a search query.",
+    "matched_nodes": [
+      "Resume_Text",
+      "Parsed_Skills"
+    ],
+    "source_filename": "Priyansh_Yadav_Resume.pdf",
+    "stored_file": "C:\\Users\\aayan\\.gemini\\antigravity\\scratch\\recruitAIr\\uploads\\7fad1907-2bb4-4eb3-a2c1-670aff0ca272.pdf",
+    "created_at": "2026-07-04T20:28:22.349304+00:00",
+    "email": null,
+    "education": null,
+    "years_of_experience": null,
+    "status": "rejected"
+  },
+  {
+    "id": "6a33a258-6ea7-4977-8354-c88f6e5cd4fa",
+    "name": "Priyansh Yadav",
+    "role": "Campus Ambassador",
+    "skills": [
+      "Python",
+      "Java",
+      "C",
+      "HTML",
+      "CSS",
+      "Pandas",
+      "NumPy",
+      "Matplotlib",
+      "Seaborn",
+      "Scikit-learn",
+      "DSA",
+      "OOP",
+      "Algorithms & Optimization",
+      "Model Evaluation",
+      "Cross-validation",
+      "Git",
+      "Jupyter Notebook",
+      "VS Code",
+      "Public Speaking",
+      "Community Outreach",
+      "Event Coordination",
+      "Peer Mentoring"
+    ],
+    "summary": "Priyansh Yadav  6307476100 | y.priyansh2438@gmail.com | linkedin.com/in/priyansh-yadav-8a6a22302 | https://github.com/priyansh-codeit  https://codeforces.com/profile/priyanshyadav | https://leetcode.com/u/bretschneiders/  Education  Manipal Institute of Technology  Manipal, Karnataka  B.Tech in Computer Science and Engineering  Aug. 2025 \u2013 Present  Dr. Virendra Swarup Education Centre  Kanpur, Uttar Pradesh  Class XII \u2014 ISC Board | Score: 92%  |  Class X \u2014 ICSE Board | Score: 95.4%  2024 / 2022  Experience  Campus Ambassador \u2014 Imagine.bo  2026 \u2013 Present  Imagine.bo  Remote  \u2022 Represented Imagine.bo on campus, driving awareness and adoption among students and faculty through demo sessions  and workshops  \u2022 Collected user feedback and relayed to the Imagine.bo team; collaborated with ambassadors across institutions on  outreach campaigns  ML Research \u2014 Self-Driven  2025 \u2013 Present  Independent  Manipal, Karnataka  \u2022 Explored supervised ML models (Linear Regression, Decision Trees) on structured datasets  \u2022 analysed feature importance and generalization  \u2022 Developed understanding of bias-variance trade-offs, cross-validation, overfitting, and model evaluation metrics  Projects  Student",
+    "match_score": null,
+    "reasoning": "Resume ingested. Not yet scored against a search query.",
+    "matched_nodes": [
+      "Resume_Text",
+      "AI_Parsed_Skills"
+    ],
+    "source_filename": "Priyansh_Yadav_Resume.pdf",
+    "stored_file": "C:\\Users\\aayan\\.gemini\\antigravity\\scratch\\recruitAIr\\uploads\\6a33a258-6ea7-4977-8354-c88f6e5cd4fa.pdf",
+    "created_at": "2026-07-04T20:09:07.805492+00:00",
+    "email": "y.priyansh2438@gmail.com",
+    "education": [
+      "B.Tech in Computer Science and Engineering - Manipal Institute of Technology",
+      "Class XII \u2014 ISC Board - Dr. Virendra Swarup Education Centre",
+      "Class X \u2014 ICSE Board - Dr. Virendra Swarup Education Centre"
+    ],
+    "years_of_experience": 1.0,
+    "status": "hired"
   }
 ]

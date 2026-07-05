@@ -2,7 +2,7 @@ import os
 import uuid
 import json
 import asyncio
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi import FastAPI, UploadFile, File, HTTPException, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 from app.cognee.interaction import remember_interaction
@@ -62,7 +62,7 @@ async def root():
     return {'success': True, 'message': 'RecruitAIr backend is running.'}
 
 @app.post('/upload', response_model=UploadResponse)
-async def upload_resume(file: UploadFile = File(...)):
+async def upload_resume(background_tasks: BackgroundTasks, file: UploadFile = File(...)):
     if file.content_type != 'application/pdf':
         raise HTTPException(status_code=400, detail='Only PDF files are accepted.')
 
@@ -78,7 +78,7 @@ async def upload_resume(file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail='Could not extract text from this PDF.')
 
     summary = build_candidate_summary(text)
-    ai_parsed = parse_resume_with_ai(text)
+    ai_parsed = await parse_resume_with_ai(text)
 
     if ai_parsed:
         experience = ai_parsed.get('experience') or []
@@ -175,10 +175,8 @@ async def upload_resume(file: UploadFile = File(...)):
     MOCK_CANDIDATES.append(candidate)
     register_candidate(candidate_to_dict(candidate))
 
-    memory_saved = await store_candidate_memory(candidate_data, text)
-    if not memory_saved:
-        candidate.reasoning += ' Cognee storage failed or is not configured.'
-        register_candidate(candidate_to_dict(candidate))
+    # Defer Cognee memory extraction/indexing to background tasks so API returns instantly!
+    background_tasks.add_task(store_candidate_memory, candidate_data, text)
 
     return UploadResponse(success=True, message='Resume uploaded successfully.', candidate=candidate)
 
@@ -187,10 +185,13 @@ async def search_candidates(request: SearchRequest):
     import re
     all_candidates = [CandidateNode(**cand) for cand in load_registered_candidates()]
 
-    # 1. Try Cognee semantic search to get candidate IDs
+    # 1. Try Cognee semantic search to get candidate IDs (with 1.5s timeout)
     cognee_ids = []
     try:
-        cognee_results = await cognee_search_candidates(request.query)
+        cognee_results = await asyncio.wait_for(
+            cognee_search_candidates(request.query),
+            timeout=1.5
+        )
         if cognee_results:
             for res in cognee_results:
                 text = ""
@@ -206,7 +207,7 @@ async def search_candidates(request: SearchRequest):
                     if fid not in cognee_ids:
                         cognee_ids.append(fid)
     except Exception as e:
-        print(f"Cognee search failed: {e}")
+        print(f"Cognee search timed out or failed: {e}")
 
     # 2. Resolve Cognee IDs + keyword fallback → collect unsorted candidates
     matched_ids = set()
@@ -230,8 +231,12 @@ async def search_candidates(request: SearchRequest):
         ):
             to_score.append(cand)
 
-    # 3. Score ALL matching candidates in parallel (non-blocking)
-    if to_score:
+    # 3. Score only the top 6 matching candidates in parallel (non-blocking)
+    # This prevents rate-limit latency spikes and provides instant search results.
+    to_score_limited = to_score[:6]
+    to_score_remainder = to_score[6:]
+
+    if to_score_limited:
         score_tasks = [
             _score_fn(
                 query=request.query,
@@ -239,11 +244,11 @@ async def search_candidates(request: SearchRequest):
                 summary=cand.summary,
                 skills=cand.skills,
             )
-            for cand in to_score
+            for cand in to_score_limited
         ]
         scored_results = await asyncio.gather(*score_tasks, return_exceptions=True)
 
-        for cand, scored in zip(to_score, scored_results):
+        for cand, scored in zip(to_score_limited, scored_results):
             if isinstance(scored, Exception):
                 print(f"Scoring exception for {cand.name}: {scored}")
                 cand.match_score = None
@@ -253,6 +258,11 @@ async def search_candidates(request: SearchRequest):
                 cand.reasoning = scored["reasoning"]
                 if scored.get("matched_nodes"):
                     cand.matched_nodes = scored["matched_nodes"]
+
+    # Remainder candidates stay unscored initially to keep search instant
+    for cand in to_score_remainder:
+        cand.match_score = None
+        cand.reasoning = "Candidate matches search keywords. Request full scoring to view analysis."
 
     # 4. Sort: highest score first, None last
     to_score.sort(key=lambda c: c.match_score if c.match_score is not None else -1, reverse=True)
@@ -266,28 +276,45 @@ async def list_candidates():
 
 @app.post("/feedback")
 async def feedback(request: FeedbackRequest):
+    # 1. Update status in local candidates registry (Core Action)
+    registry_updated = False
+    try:
+        candidates = load_registered_candidates()
+        for cand in candidates:
+            if cand.get("id") == request.candidate_id:
+                cand["status"] = request.action
+                register_candidate(cand)
+                registry_updated = True
+                break
+    except Exception as e:
+        print(f"Failed to update candidate registry: {e}")
+
+    if not registry_updated:
+        # If candidate wasn't found in registered list, check in our in-memory mock candidates list
+        for cand in MOCK_CANDIDATES:
+            if cand.id == request.candidate_id:
+                cand.status = request.action
+                break
+
+    # 2. Log interaction to Cognee memory (Best Effort)
+    cognee_success = True
+    cognee_error = None
     try:
         await remember_interaction(
             candidate_id=request.candidate_id,
             action=request.action,
             recruiter_id=request.recruiter_id,
         )
-
-        # Load and update in candidates registry
-        candidates = load_registered_candidates()
-        for cand in candidates:
-            if cand.get("id") == request.candidate_id:
-                cand["status"] = request.action
-                register_candidate(cand)
-                break
-    except RuntimeError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        print(f"Cognee interaction logging failed (non-fatal): {exc}")
+        cognee_success = False
+        cognee_error = str(exc)
 
     return {
         "success": True,
-        "message": f"Recorded '{request.action}' for candidate {request.candidate_id}",
+        "message": f"Recorded '{request.action}' for candidate {request.candidate_id}.",
+        "cognee_success": cognee_success,
+        "cognee_error": cognee_error
     }
 @app.post("/improve")
 async def improve():
