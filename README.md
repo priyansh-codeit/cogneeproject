@@ -10,7 +10,7 @@
 RecruitAIr turns a pile of resumes into a searchable, explainable candidate memory:
 
 - **Upload** a resume (PDF) → Gemini extracts structured fields (name, email, skills, education, experience) automatically.
-- **Search** in plain language (`"backend engineer with startup experience"`) → candidates are individually scored against the query by an LLM, with a plain-English reason for each score — not keyword matching.
+- **Search** in plain language (`"backend engineer with startup experience"`) → candidates are individually scored against the query by an LLM, with keyword matching.
 - **Chat** with an assistant that can summarize a candidate, explain a match, or answer questions using both the parsed resume data and Cognee's recalled memory.
 - **Feedback** (shortlist / reject / interview) is recorded per recruiter and stored in memory via [Cognee](https://www.cognee.ai/), so the system accumulates hiring context over time instead of treating every search as a blank slate.
 
