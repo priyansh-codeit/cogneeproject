@@ -1,109 +1,150 @@
 # RecruitAIr
 
-> AI-powered recruiter workspace for memory-first hiring.
+> A memory-first AI recruiter assistant — resumes go in, structured candidates and explainable rankings come out.
+
 
 ---
 
-## RecruitAI – Memory-First Hiring OS
+## What it does
 
-**RecruitAIr** is a premium recruiter assistant built to turn resumes, interview notes, and hiring history into a searchable memory layer.
+RecruitAIr turns a pile of resumes into a searchable, explainable candidate memory:
 
-- **Candidate intelligence** that learns from every resume, note, and interview update.
-- **AI memory evidence** surfaced as recruiter decision support.
-- **Modern SaaS dashboard** with recruiter workflows, candidate scoring, and persistent candidate history.
+- **Upload** a resume (PDF) → Gemini extracts structured fields (name, email, skills, education, experience) automatically.
+- **Search** in plain language (`"backend engineer with startup experience"`) → candidates are individually scored against the query by an LLM, with a plain-English reason for each score — not keyword matching.
+- **Chat** with an assistant that can summarize a candidate, explain a match, or answer questions using both the parsed resume data and Cognee's recalled memory.
+- **Feedback** (shortlist / reject / interview) is recorded per recruiter and stored in memory via [Cognee](https://www.cognee.ai/), so the system accumulates hiring context over time instead of treating every search as a blank slate.
 
----
-
-## ✨ What it does
-
-- Upload resumes and CVs for automated parsing
-- Capture candidate context as persistent memory
-- Surface candidate rankings with transparent reasoning
-- Track hiring feedback and candidate status changes
-- Search candidates using recruiter-friendly language
+Built for the Cognee Hackathon — the goal isn't "an app that uses an LLM," it's a workspace that **remembers** how a recruiter hires.
 
 ---
 
-## 🧠 Core experience
-
-- **Memory-first candidate workspace**
-- **Persistent interview timeline**
-- **AI recruiter assistant chat**
-- **Candidate recommendation traceability**
-- **Dashboard-first recruiter workflow**
-
----
-
-## 🛠️ Tech Stack
+## Tech stack
 
 | Layer | Tools |
-| --- | --- |
-| Frontend | React, Vite, Tailwind-style CSS |
-| Backend | FastAPI, Python |
-| AI | Gemini / Inference API |
-| Memory | Cognee |
-| Resume Processing | PyMuPDF |
-
+|---|---|
+| Frontend | React + Vite |
+| Backend | FastAPI (Python) |
+| Resume parsing | PyMuPDF (text extraction) + Gemini (structured extraction) |
+| Candidate scoring | Gemini, scored per-candidate in parallel |
+| Memory | [Cognee](https://www.cognee.ai/) (remember / recall / forget / improve) |
+| Frontend hosting | GitHub Pages |
+| Backend hosting | Render (or any host that can run a long-lived Python process) |
 
 ---
 
-## 🚀 Quick start
+## Project structure
 
-### 1. Backend setup
+```
+recruitAIr/
+├── backend/
+│   ├── app/
+│   │   ├── main.py          # all API routes
+│   │   ├── schemas.py       # Pydantic request/response models
+│   │   ├── utils.py         # PDF extraction, AI parsing, candidate persistence
+│   │   ├── cognee/          # remember / recall / forget / improve / interaction
+│   │   └── llm/             # Gemini client, prompts, candidate scoring
+│   ├── data/                # candidates.json — local candidate registry (runtime data)
+│   └── requirements.txt
+├── frontend/
+│   └── src/App.jsx          # single-page dashboard: upload, search, chat, feedback
+└── .github/workflows/deploy.yml   # builds & deploys frontend to GitHub Pages
+```
+
+---
+
+## Running it locally
+
+### 1. Backend
 
 ```bash
 cd backend
 python -m venv .venv
-.venv\Scripts\activate   # Windows
+.venv\Scripts\activate        # Windows
+# source .venv/bin/activate   # macOS/Linux
+
 pip install -r requirements.txt
+cp .env.example .env          # then fill in the values below
+uvicorn app.main:app --reload
 ```
 
-### 2. Configure backend
+Open `http://127.0.0.1:8000/docs` to explore and test every endpoint directly.
 
-Copy `backend/.env.example` to `backend/.env` and fill in your keys.
+**Required environment variables** (`backend/.env`):
 
-### 3. Start the backend
-
-```bash
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+GEMINI_API_KEY=                          # get one free at https://aistudio.google.com/apikey
+GEMINI_MODEL=gemini-2.5-flash
+LLM_PROVIDER=gemini
+LLM_MODEL=gemini/gemini-2.5-flash
+EMBEDDING_PROVIDER=gemini
+EMBEDDING_MODEL=gemini/gemini-embedding-001
+EMBEDDING_DIMENSIONS=3072
+ENABLE_BACKEND_ACCESS_CONTROL=false
+COGNEE_API_KEY=                          # optional, leave blank if unused
+COGNEE_ENDPOINT=https://api.cognee.ai
+TEMPERATURE=0.2
 ```
 
-### 4. Start the frontend
+Don't set `HOST` / `PORT` here — they aren't read by the app; the run command controls binding.
+
+### 2. Frontend
 
 ```bash
 cd frontend
 npm install
+cp .env.example .env          # set VITE_BACKEND_URL=http://127.0.0.1:8000
 npm run dev
 ```
 
-Open `http://localhost:5173` to view the RecruitAIr dashboard.
+Open `http://localhost:5173`.
 
 ---
 
-## 📌 Notes
+## API reference
 
-- This repo is frontend-first and designed for recruiter workflows.
-- Resume upload and memory graph features are exposed through the dashboard UI.
-- Keep backend changes separate from frontend work.
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/upload` | Upload a resume PDF → parsed + stored candidate |
+| `POST` | `/search` | Natural-language query → candidates ranked with score + reasoning |
+| `GET` | `/candidates` | List all registered candidates |
+| `POST` | `/chat` | Conversational Q&A over candidates + Cognee memory |
+| `POST` | `/feedback` | Record a recruiter action (shortlisted / rejected / interviewed / etc.) |
+| `POST` | `/improve` | Trigger Cognee memory self-improvement |
+| `POST` | `/forget` | Clear all stored Cognee memory |
 
----
+Full interactive docs at `/docs` on any running instance.
 
-## 🌐 Deployment
-
-GitHub Pages only hosts the **static frontend** bundle. The FastAPI backend must be deployed separately on a platform like [Render](https://render.com), [Railway](https://railway.app), or [Fly.io](https://fly.io).
-
-Once the backend is live,
-
-1. Copy its public URL (no trailing slash, e.g. `https://recruitair-api.onrender.com`).
-2. Go to your GitHub repo → **Settings → Secrets and variables → Actions**.
-3. Add a secret named **`BACKEND_URL`** with that URL as the value.
-
-The `deploy.yml` workflow injects this secret as `VITE_BACKEND_URL` at build time so the deployed frontend points at your real backend instead of `localhost`.
-
-> **Local dev:** copy `frontend/.env.example` to `frontend/.env` and set `VITE_BACKEND_URL=http://127.0.0.1:8000`.
+**Note:** `/chat` returns free-text prose (not a structured ranked list) — for ranking candidates against requirements, use `/search`, which scores each candidate individually and returns structured, sorted results.
 
 ---
 
-## 💬 Contributors
+## Deployment
 
-Built by **Priyansh**, **Aayan**, **Ranak**, and **Harshit** — focused on clean recruiter UX, memory-driven AI, and fast hiring workflows.
+GitHub Pages only serves the **static frontend**. The FastAPI backend needs a host that can run a persistent Python process — [Render](https://render.com)'s free tier works well.
+
+**Backend (Render):**
+- Root Directory: `backend`
+- Build Command: `pip install -r requirements.txt`
+- Start Command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- Add all the environment variables listed above in the Render dashboard
+
+> Render's free tier spins down after 15 minutes of inactivity — the first request after a gap can take 30–60 seconds to wake it back up. Hit `/docs` a few minutes before a live demo to warm it up.
+
+**Frontend (GitHub Pages):**
+1. Deploy the backend first and copy its public URL.
+2. In this repo → **Settings → Secrets and variables → Actions**, add a secret named `BACKEND_URL` with that URL.
+3. Push to `main` (or re-run the workflow manually) — `deploy.yml` injects it as `VITE_BACKEND_URL` at build time.
+
+---
+
+## Known limitations
+
+- **`backend/data/candidates.json`** is the local candidate registry. On free-tier hosts without persistent disks (Render free tier included), this resets whenever the service restarts — candidates don't survive a redeploy.
+- **`/chat` sends the entire candidate registry as context on every message** — fine for a hackathon-scale demo, but doesn't scale to large candidate lists without filtering/summarizing first.
+- Gemini's output shape isn't perfectly consistent between calls (e.g. `education` sometimes comes back as strings, sometimes as objects) — the backend normalizes this defensively, but treat AI-parsed fields as best-effort, not guaranteed-schema.
+
+---
+
+## Contributors
+
+Built by **Priyansh**, **Aayan**, **Ranak**, and **Harshit** for the Cognee Hackathon.
