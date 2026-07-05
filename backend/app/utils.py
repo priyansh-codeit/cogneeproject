@@ -91,7 +91,7 @@ async def store_candidate_memory(candidate: dict, resume_text: str) -> bool:
         return False
 
 
-def parse_resume_with_ai(resume_text: str) -> Optional[dict]:
+async def parse_resume_with_ai(resume_text: str) -> Optional[dict]:
     """
     Uses the Gemini-based parser (app/llm) to extract structured candidate
     fields from raw resume text. Returns None if AI parsing isn't available
@@ -105,7 +105,7 @@ def parse_resume_with_ai(resume_text: str) -> Optional[dict]:
         return None
 
     try:
-        raw_response = ai.generate(resume_prompt(resume_text))
+        raw_response = await ai.generate_async(resume_prompt(resume_text))
     except Exception as e:
         print(f"AI parsing failed: {e}")
         return None
